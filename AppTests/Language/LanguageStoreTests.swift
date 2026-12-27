@@ -36,7 +36,7 @@ struct LanguageStoreTests {
 
             store.selected = .ukrainian
             #expect(store.needsRestart)
-            #expect(defaults.stringArray(forKey: LanguageStore.storageKey) == ["uk"])
+            #expect(defaults.persistentDomain(forName: suiteName)?[LanguageStore.storageKey] as? [String] == ["uk"])
 
             store.selected = .system
             #expect(!store.needsRestart)

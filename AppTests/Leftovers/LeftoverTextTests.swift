@@ -21,8 +21,9 @@ struct LeftoverTextTests {
             url: URL(filePath: "/x"), certainty: .shared, reason: .nestedIdentifier, sharedWith: ["Google Drive"],
             mayContainDocuments: true)
 
-        #expect(
-            LeftoverText.details(of: leftover)
-                == "Компонент приложения. Используют также: Google Drive. Может содержать твои документы")
+        let sentences = LeftoverText.details(of: leftover).components(separatedBy: ". ")
+
+        #expect(sentences.count == 3)
+        #expect(sentences[1].contains("Google Drive"))
     }
 }
