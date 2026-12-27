@@ -83,3 +83,7 @@ See what would be found for an app without removing anything:
 ```bash
 swift run --package-path Packages/iCleanerCore icleaner-dryrun figma
 ```
+
+## License
+
+[MIT](LICENSE)
