@@ -1,0 +1,8 @@
+included: [App, AppTests, Packages/iCleanerCore/Sources, Packages/iCleanerCore/Tests]
+disabled_rules: [trailing_comma, opening_brace]
+opt_in_rules: [force_unwrapping, implicitly_unwrapped_optional]
+file_length: { warning: 300, error: 300 }
+function_body_length: { warning: 50, error: 50 }
+line_length: 120
+identifier_name: { min_length: { warning: 2, error: 2 }, excluded: [id] }
+type_name: { excluded: [iCleanerApp] }

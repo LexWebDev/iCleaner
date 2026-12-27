@@ -1,0 +1,14 @@
+#!/bin/bash
+# Checks every commit: no secrets, clean style, passing core tests.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+if git diff --cached --name-only --diff-filter=d | grep -E '(^|/)\.env(\.|$)' | grep -vE '\.env\.example$'; then
+  echo "Файлы .env коммитить нельзя." >&2
+  exit 1
+fi
+
+swiftlint lint --strict --quiet
+xcrun swift-format lint --strict --recursive --parallel App AppTests Packages/iCleanerCore
+swift test --quiet --package-path Packages/iCleanerCore

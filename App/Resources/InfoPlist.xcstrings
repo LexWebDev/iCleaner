@@ -1,0 +1,29 @@
+{
+  "sourceLanguage": "uk",
+  "strings": {
+    "NSAppleEventsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCleaner asks Finder to move files that need an administrator password to the Trash."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCleaner просит Finder переместить в корзину файлы, для которых нужен пароль администратора."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCleaner просить Finder перемістити до смітника файли, для яких потрібен пароль адміністратора."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
