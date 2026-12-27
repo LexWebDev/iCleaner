@@ -4,10 +4,10 @@
 
 **English** · [Українська](README.uk.md) · [Русский](README.ru.md)
 
-[![Release](https://img.shields.io/github/v/release/LexWebDev/iCleaner?style=flat-square&color=1c8a78)](https://github.com/LexWebDev/iCleaner/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/LexWebDev/iCleaner/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/LexWebDev/iCleaner/actions/workflows/ci.yml)
-![macOS 27+](https://img.shields.io/badge/macOS-27%2B-1b6a9c?style=flat-square&logo=apple)
-![Swift 6](https://img.shields.io/badge/Swift-6-e8734a?style=flat-square&logo=swift&logoColor=white)
+[![Tests](https://github.com/LexWebDev/iCleaner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LexWebDev/iCleaner/actions/workflows/ci.yml)
+![macOS 27+](.github/images/badge-macos.svg)
+![Apple silicon](.github/images/badge-apple-silicon.svg)
+![Swift 6](.github/images/badge-swift.svg)
 
 Dragging an app to the Trash leaves its caches, settings, logs and helpers behind.<br>iCleaner finds them, shows what each one is, and takes them away together with the app.
 
