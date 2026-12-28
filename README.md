@@ -29,7 +29,7 @@ Keep the app and free the space taken by its caches, logs and downloaded media. 
 
 ## Change your mind
 
-Files go to the Trash, never past it. While the result is on screen, one button puts everything back in its place.
+Files go to the Trash, never past it. One button puts everything back in its place: right after the removal, or later from History, until you empty the Trash.
 
 <img src=".github/images/en-result.jpg" alt="Change your mind">
 
@@ -54,6 +54,8 @@ You need macOS 27 and a Mac with an Apple chip.
 iCleaner will ask for Full Disk Access: without it macOS hides some of the app folders.
 
 ## Returning files later
+
+Open History at the bottom of the app list and press Put Back. iCleaner returns what is still in the Trash and never overwrites a file that has taken the old place.
 
 After each removal a note about where every file went stays in `~/Library/Application Support/iCleaner/Journal`. If the way to the Trash was interrupted, the files wait next to it, in `Removed`.
 
