@@ -5,6 +5,7 @@ struct LeftoversView: View {
     @Bindable var model: LeftoversModel
     let app: AppIdentity
     let theme: Theme
+    var explainsUnreadable = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -22,6 +23,14 @@ struct LeftoversView: View {
 
                     if model.mode == .clean && !model.isScanning && model.groups.isEmpty {
                         Text("Кэша у этого приложения не нашлось").foregroundStyle(.secondary)
+                    }
+
+                    if explainsUnreadable, let note = LeftoverText.unreadable(model.unreadable) {
+                        Label(note, systemImage: "lock")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 14)
                     }
                 }
                 .padding(.bottom, 16)

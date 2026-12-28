@@ -66,6 +66,13 @@ enum LeftoverText {
         return parts.joined(separator: ". ")
     }
 
+    static func unreadable(_ folders: [URL]) -> String? {
+        guard !folders.isEmpty else { return nil }
+        let paths = folders.map { path(of: $0) }.formatted(.list(type: .and))
+
+        return String(localized: "Не удалось прочитать, поэтому список может быть неполным: \(paths)")
+    }
+
     static func path(of part: AppPart) -> String {
         path(of: part.url)
     }

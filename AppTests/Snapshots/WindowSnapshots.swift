@@ -72,6 +72,20 @@ struct WindowSnapshots {
         try await render(window, named: "disk-access")
     }
 
+    @Test func unreadableFolders() async throws {
+        let folders = ["Containers", "Cookies"].map { URL.homeDirectory.appending(path: "Library/\($0)") }
+        let leftovers = LeftoversModel(scan: { _, _ in
+            AsyncStream { continuation in
+                folders.forEach { continuation.yield(.unreadable($0)) }
+                continuation.finish()
+            }
+        })
+        let (appList, _) = try await figmaPage()
+        await leftovers.show(try #require(appList.selection), installed: appList.installed).value
+
+        try await render(window(appList, leftovers, Self.harmlessRemoval()), named: "unreadable")
+    }
+
     private func figmaPage() async throws -> (AppListModel, LeftoversModel) {
         let appList = AppListModel()
         let leftovers = LeftoversModel()

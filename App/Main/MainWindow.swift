@@ -46,9 +46,12 @@ struct MainWindow: View {
             RemovalSummaryView(removal: removal, theme: themeStore.current)
         } else if let app = leftovers.app {
             VStack(spacing: 0) {
-                LeftoversView(model: leftovers, app: app, theme: themeStore.current)
-                    .disabled(removal.state != .idle)
-                    .opacity(removal.isWorking ? 0.5 : 1)
+                LeftoversView(
+                    model: leftovers, app: app, theme: themeStore.current,
+                    explainsUnreadable: !diskAccess.needsWarning
+                )
+                .disabled(removal.state != .idle)
+                .opacity(removal.isWorking ? 0.5 : 1)
 
                 ActionBar(removal: removal, leftovers: leftovers, theme: themeStore.current)
             }

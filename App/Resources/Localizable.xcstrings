@@ -1424,6 +1424,29 @@
         }
       }
     },
+    "Не удалось прочитать, поэтому список может быть неполным: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not be read, so the list may be incomplete: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать, поэтому список может быть неполным: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося прочитати, тому список може бути неповним: %@"
+          }
+        }
+      }
+    },
     "Не хватает прав": {
       "extractionState": "manual",
       "localizations": {

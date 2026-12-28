@@ -26,4 +26,14 @@ struct LeftoverTextTests {
         #expect(sentences.count == 3)
         #expect(sentences[1].contains("Google Drive"))
     }
+
+    @Test func namesFoldersThatCouldNotBeRead() throws {
+        let library = URL.homeDirectory.appending(path: "Library")
+        let folders = [library.appending(path: "Containers"), URL(filePath: "/Library/Logs")]
+
+        let note = try #require(LeftoverText.unreadable(folders))
+
+        #expect(note.contains(folders.map { LeftoverText.path(of: $0) }.formatted(.list(type: .and))))
+        #expect(LeftoverText.unreadable([]) == nil)
+    }
 }
