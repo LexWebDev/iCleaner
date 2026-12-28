@@ -34,9 +34,12 @@ public struct SearchLocations: Sendable {
     public let all: [SearchLocation]
     private let home: URL
     let homeLibrary: URL
+    let systemServiceFolders: [URL]
 
     public init(home: URL, localLibrary: URL) {
         self.home = home
+        systemServiceFolders = ["LaunchAgents", "LaunchDaemons", "PrivilegedHelperTools"]
+            .map { localLibrary.appending(path: $0) }
 
         let userFolders: [(String, LocationKind)] = [
             ("Application Support", .applicationSupport),

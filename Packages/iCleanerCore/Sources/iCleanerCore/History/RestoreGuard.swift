@@ -23,6 +23,12 @@ public struct RestoreGuard: Sendable {
         }
 
         return (isInTrash(trashed) || isHeld(trashed)) && isKnownPlace(item.original, trashed: trashed)
+            && !isSystemService(item.original)
+    }
+
+    /// macOS runs these files with administrator rights, and nothing in the journal can prove where they came from.
+    private func isSystemService(_ url: URL) -> Bool {
+        locations.systemServiceFolders.contains { !Self.names(of: url, below: $0).isEmpty }
     }
 
     func isHeld(_ url: URL) -> Bool {

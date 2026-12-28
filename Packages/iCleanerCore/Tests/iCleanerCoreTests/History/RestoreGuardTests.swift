@@ -26,7 +26,8 @@ struct RestoreGuardTests {
         "home/Library/Application Support/Google/Chrome",
         "home/.zed",
         "home/.config/zed",
-        "Library/LaunchDaemons/dev.zed.Zed.plist",
+        "Library/Application Support/Zed",
+        "home/Library/LaunchAgents/dev.zed.Zed.plist",
     ])
     func allowsPlacesFilesAreTakenFrom(path: String) {
         #expect(allows(path))
@@ -48,6 +49,9 @@ struct RestoreGuardTests {
         "Applications/A/B/C.app",
         "Applications/Zed.app/Contents/x.app",
         "Library/Frameworks/x",
+        "Library/LaunchDaemons/dev.zed.Zed.plist",
+        "Library/LaunchAgents/dev.zed.Zed.plist",
+        "Library/PrivilegedHelperTools/dev.zed.Zed",
     ])
     func refusesOtherPlaces(path: String) {
         #expect(!allows(path))
