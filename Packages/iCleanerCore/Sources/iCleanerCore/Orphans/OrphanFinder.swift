@@ -109,7 +109,9 @@ private struct OrphanPass {
         guard FolderInspector.presence(of: folder) != .missing else { return [] }
 
         do {
-            return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            // The guard compares paths as they were asked for, and macOS may answer with `/private` in front.
+            return try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
+                .map { folder.appending(path: $0) }
         } catch {
             unreadable.append(folder)
 

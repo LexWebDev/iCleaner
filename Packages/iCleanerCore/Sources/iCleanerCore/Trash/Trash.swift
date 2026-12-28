@@ -9,6 +9,7 @@ public enum TrashError: Error, Hashable, Sendable {
     case changedSinceRemoval
     case outsideAllowedFolders
     case sharedNotConfirmed
+    case hasOwner
     case applicationMissing
     case failed(String)
 }

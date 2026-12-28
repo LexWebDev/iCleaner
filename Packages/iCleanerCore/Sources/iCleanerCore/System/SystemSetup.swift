@@ -50,6 +50,17 @@ extension AppRemover {
     }
 }
 
+extension OrphanFinder {
+    public static var system: OrphanFinder { OrphanFinder(locations: .system, registry: SystemAppRegistry()) }
+}
+
+extension OrphanRemover {
+    public static var system: OrphanRemover {
+        OrphanRemover(
+            finder: .system, locations: .system, trash: .system, agents: SystemLaunchAgents(), journal: .system)
+    }
+}
+
 extension RemovalJournal {
     static var system: RemovalJournal { RemovalJournal(folder: .iCleanerJournal) }
 }
