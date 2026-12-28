@@ -5,15 +5,13 @@ public struct OrphanGroup: Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
     public let files: [Leftover]
-    public let modified: Date?
 
     public var certainty: Certainty { files.allSatisfy { $0.certainty == .certain } ? .certain : .possible }
 
-    public init(id: String, name: String, files: [Leftover], modified: Date?) {
+    public init(id: String, name: String, files: [Leftover]) {
         self.id = id
         self.name = name
         self.files = files
-        self.modified = modified
     }
 }
 

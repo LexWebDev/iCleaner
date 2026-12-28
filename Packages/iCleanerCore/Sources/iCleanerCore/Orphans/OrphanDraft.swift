@@ -16,10 +16,6 @@ struct OrphanDraft {
     }
 
     func group(id: String) -> OrphanGroup {
-        let dates = files.compactMap { file in
-            try? file.url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-        }
-
-        return OrphanGroup(id: id, name: name, files: files, modified: dates.max())
+        OrphanGroup(id: id, name: name, files: files)
     }
 }

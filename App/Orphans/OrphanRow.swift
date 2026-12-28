@@ -49,7 +49,7 @@ struct OrphanRow: View {
                         .fontWeight(.medium)
                         .lineLimit(1)
 
-                    Text(OrphanText.summary(of: group))
+                    Text(OrphanText.summary(of: group, modified: model.modified(of: group)))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

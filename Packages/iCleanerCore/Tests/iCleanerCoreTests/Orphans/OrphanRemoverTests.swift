@@ -79,7 +79,7 @@ struct OrphanRemoverTests {
         let document = try scene.mac.addFile("home/Documents/book.txt")
         let shared = try scene.mac.addFile("Library/Preferences/com.spotify.client.plist")
         let files = [document, shared].map { Leftover(url: $0, certainty: .certain, reason: .bundleIdentifier) }
-        let group = OrphanGroup(id: "com.spotify", name: "Spotify", files: files, modified: nil)
+        let group = OrphanGroup(id: "com.spotify", name: "Spotify", files: files)
 
         let report = await remover.remove([group], installed: Self.nobody)
 
@@ -96,7 +96,7 @@ struct OrphanRemoverTests {
         try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: elsewhere)
         let file = Leftover(
             url: caches.appending(path: "com.spotify.client"), certainty: .certain, reason: .bundleIdentifier)
-        let group = OrphanGroup(id: "com.spotify", name: "Spotify", files: [file], modified: nil)
+        let group = OrphanGroup(id: "com.spotify", name: "Spotify", files: [file])
         try #require(await finder.find(installed: zedInstalled).groups.flatMap(\.files).contains { $0.url == file.url })
 
         let report = await remover.remove([group], installed: zedInstalled)

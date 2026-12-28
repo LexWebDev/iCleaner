@@ -221,7 +221,8 @@ final class RemovalModel {
         state = .working(request.work)
 
         return Task {
-            if await runningApps.isRunning(request.app) {
+            // Leftovers have no app to quit, but an installed one may share their name.
+            if request.orphans.isEmpty, await runningApps.isRunning(request.app) {
                 state = .confirmQuit
             } else {
                 await run(request)

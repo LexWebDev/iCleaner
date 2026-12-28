@@ -22,6 +22,21 @@ struct DirectorySizerTests {
         #expect(try #require(size) < 400_000)
     }
 
+    @Test func reportsTheNewestChangeInside() async throws {
+        let folder = try mac.addFolder("data/inner")
+        let file = try mac.addFile("data/inner/deep.bin")
+        let old = Date(timeIntervalSince1970: 1_600_000_000)
+        let recent = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: recent], ofItemAtPath: file.path)
+        for item in [folder, folder.deletingLastPathComponent()] {
+            try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: item.path)
+        }
+
+        for await measured in sizer.sizes(of: [folder.deletingLastPathComponent(), file]) {
+            #expect(measured.modified == recent)
+        }
+    }
+
     @Test func measuresSingleFile() async throws {
         let file = try mac.addFile("single.bin", contents: Data(repeating: 1, count: 50_000))
 

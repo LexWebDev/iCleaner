@@ -15,11 +15,14 @@ enum OrphanText {
             ? "\(text). \(String(localized: "Может содержать твои документы"))" : text
     }
 
-    static func summary(of group: OrphanGroup) -> String {
-        let date = group.modified?.formatted(date: .abbreviated, time: .omitted)
+    static func summary(of group: OrphanGroup, modified: Date?) -> String {
+        let date = modified?.formatted(date: .abbreviated, time: .omitted)
         let changed = date.map { String(localized: "Изменено: \($0)") }
         let doubt = group.certainty == .certain ? nil : String(localized: "Возможно")
 
-        return [doubt, changed].compactMap(\.self).joined(separator: " · ")
+        let hasDocuments = group.files.contains(where: \.mayContainDocuments)
+        let warning = hasDocuments ? String(localized: "Может содержать твои документы") : nil
+
+        return [doubt, changed, warning].compactMap(\.self).joined(separator: " · ")
     }
 }

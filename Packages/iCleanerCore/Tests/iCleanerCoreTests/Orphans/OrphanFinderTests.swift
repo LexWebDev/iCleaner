@@ -37,7 +37,6 @@ struct OrphanFinderTests {
         #expect(groups.map(\.name) == ["Spotify"])
         #expect(groups.first?.files.count == 2)
         #expect(groups.first?.certainty == .certain)
-        #expect(groups.first?.modified != nil)
         #expect(Set(groups.flatMap(\.files).map(\.category)) == [.data, .cache])
     }
 

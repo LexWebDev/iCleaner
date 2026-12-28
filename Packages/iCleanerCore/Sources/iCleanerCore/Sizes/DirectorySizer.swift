@@ -3,10 +3,13 @@ import Foundation
 public struct MeasuredSize: Sendable, Equatable {
     public let url: URL
     public let bytes: Int64?
+    /// The newest change anywhere inside, not only of the folder itself.
+    public let modified: Date?
 
-    public init(url: URL, bytes: Int64?) {
+    public init(url: URL, bytes: Int64?, modified: Date? = nil) {
         self.url = url
         self.bytes = bytes
+        self.modified = modified
     }
 }
 
@@ -45,35 +48,47 @@ public struct DirectorySizer: Sendable {
 
     @concurrent
     public func allocatedSize(of url: URL) async -> Int64? {
-        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard values?.isDirectory == true, values?.isSymbolicLink != true else { return size(ofFile: url) }
-
-        guard (try? FileManager.default.contentsOfDirectory(atPath: url.path(percentEncoded: false))) != nil else {
-            return nil
-        }
-
-        return size(ofFolder: url.path(percentEncoded: false))
+        await measure(url).bytes
     }
 
     /// `fts` reads sizes together with names, twice as fast as `FileManager`. It never follows links here.
-    private func size(ofFolder path: String) -> Int64 {
-        guard let root = strdup(path) else { return 0 }
+    private func measure(folder url: URL) -> MeasuredSize {
+        let nothing = MeasuredSize(url: url, bytes: 0)
+        guard let root = strdup(url.path(percentEncoded: false)) else { return nothing }
         defer { free(root) }
         var roots: [UnsafeMutablePointer<CChar>?] = [root, nil]
-        guard let tree = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR, nil) else { return 0 }
+        guard let tree = fts_open(&roots, FTS_PHYSICAL | FTS_NOCHDIR, nil) else { return nothing }
         defer { fts_close(tree) }
         var total: Int64 = 0
+        var newest = 0
 
         while !Task.isCancelled, let entry = fts_read(tree) {
-            guard entry.pointee.fts_info == UInt16(FTS_F), let information = entry.pointee.fts_statp else { continue }
+            let kind = Int32(entry.pointee.fts_info)
+            guard kind == FTS_F || kind == FTS_D, let information = entry.pointee.fts_statp else { continue }
+            newest = max(newest, information.pointee.st_mtimespec.tv_sec)
+
+            guard kind == FTS_F else { continue }
             total += Int64(information.pointee.st_blocks) * Self.blockSize
         }
 
-        return total
+        let modified = newest > 0 ? Date(timeIntervalSince1970: TimeInterval(newest)) : nil
+
+        return MeasuredSize(url: url, bytes: total, modified: modified)
     }
 
+    @concurrent
     private func measure(_ url: URL) async -> MeasuredSize {
-        MeasuredSize(url: url, bytes: await allocatedSize(of: url))
+        let values = try? url.resourceValues(
+            forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey])
+        guard values?.isDirectory == true, values?.isSymbolicLink != true else {
+            return MeasuredSize(url: url, bytes: size(ofFile: url), modified: values?.contentModificationDate)
+        }
+
+        guard (try? FileManager.default.contentsOfDirectory(atPath: url.path(percentEncoded: false))) != nil else {
+            return MeasuredSize(url: url, bytes: nil)
+        }
+
+        return measure(folder: url)
     }
 
     private func size(ofFile url: URL) -> Int64 {

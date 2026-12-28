@@ -68,6 +68,45 @@ struct OrphansModelTests {
         #expect(!request.orphans.map(\.name).contains(request.app.displayName))
     }
 
+    @Test func dateComesFromInsideTheFiles() async {
+        let newest = Date(timeIntervalSince1970: 1_790_000_000)
+        let files = TestOrphans.spotify.files.map(\.url)
+        let model = OrphansModel(
+            search: { OrphanSearch(groups: [TestOrphans.spotify]) },
+            measure: { _ in
+                AsyncStream { continuation in
+                    continuation.yield(MeasuredSize(url: files[0], bytes: 1, modified: newest))
+                    continuation.yield(MeasuredSize(url: files[1], bytes: 1, modified: newest - 1_000))
+                    continuation.finish()
+                }
+            })
+        #expect(model.modified(of: TestOrphans.spotify) == nil)
+
+        await model.load().value
+
+        #expect(model.modified(of: TestOrphans.spotify) == newest)
+    }
+
+    @Test func closedRowWarnsAboutDocuments() {
+        let file = Leftover(
+            url: URL(filePath: "/x"), certainty: .certain, reason: .bundleIdentifier, mayContainDocuments: true)
+        let group = OrphanGroup(id: "com.notes.writer", name: "Writer", files: [file])
+
+        #expect(OrphanText.summary(of: group, modified: nil) == String(localized: "Может содержать твои документы"))
+    }
+
+    @Test func runningNamesakeIsLeftAlone() async throws {
+        let model = model()
+        await model.load().value
+        model.toggle(TestOrphans.spotify)
+        let removal = RemovalModel(
+            runningApps: BusyApps(), perform: { _ in RemovalReport() }, restore: { _ in [:] }, reload: {})
+
+        await removal.start(try #require(model.request()))?.value
+
+        #expect(removal.state == .finished(RemovalReport()))
+    }
+
     @Test func goneAppsLoseTheirTick() async {
         let model = model()
         await model.load().value
@@ -79,4 +118,10 @@ struct OrphansModelTests {
 
         #expect(model.request()?.orphans == [TestOrphans.spotify])
     }
+}
+
+private struct BusyApps: RunningApps {
+    func isRunning(_ app: AppIdentity) async -> Bool { true }
+    func quit(_ app: AppIdentity, timeout: Duration) async -> Bool { false }
+    func forceQuit(_ app: AppIdentity) async {}
 }

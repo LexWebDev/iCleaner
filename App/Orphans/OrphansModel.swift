@@ -8,6 +8,7 @@ final class OrphansModel {
     private(set) var unreadable: [URL] = []
     private(set) var isLoading = false
     private var sizes = SizeTable()
+    private var dates: [URL: Date] = [:]
     private var selectedIDs: Set<String> = []
 
     @ObservationIgnored private let search: () async -> OrphanSearch
@@ -45,6 +46,7 @@ final class OrphansModel {
             for await measured in measure(found.groups.flatMap(\.files).map(\.url)) {
                 guard !Task.isCancelled else { return }
                 sizes.record(measured)
+                dates[measured.url] = measured.modified
             }
             groups = sorted(groups)
         }
@@ -67,6 +69,13 @@ final class OrphansModel {
         guard found.contains(where: { $0 != .unknown }) else { return .unknown }
 
         return .known(sizes.total(of: Set(group.files.map(\.url))))
+    }
+
+    /// Nothing is shown until every file is measured: an early date would look older than it is.
+    func modified(of group: OrphanGroup) -> Date? {
+        guard size(of: group) != .pending else { return nil }
+
+        return group.files.compactMap { dates[$0.url] }.max()
     }
 
     func request() -> RemovalRequest? {
