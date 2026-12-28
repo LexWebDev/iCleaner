@@ -7,6 +7,7 @@ struct iCleanerApp: App {
     @State private var appList: AppListModel
     @State private var leftovers = LeftoversModel()
     @State private var diskAccess = DiskAccessModel()
+    @State private var history = HistoryModel()
     @State private var removal: RemovalModel
     @State private var updates: UpdateModel
 
@@ -23,7 +24,8 @@ struct iCleanerApp: App {
     var body: some Scene {
         Window("iCleaner", id: "main") {
             MainWindow(
-                appList: appList, leftovers: leftovers, diskAccess: diskAccess, removal: removal, updates: updates
+                appList: appList, leftovers: leftovers, diskAccess: diskAccess, history: history, removal: removal,
+                updates: updates
             )
             .environment(themeStore)
             .preferredColorScheme(.dark)
@@ -36,7 +38,7 @@ struct iCleanerApp: App {
         .defaultSize(width: 1080, height: 700)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("О программе iCleaner") { appList.isSettingsOpen = true }
+                Button("О программе iCleaner") { appList.page = .settings }
                     .disabled(removal.isWorking)
             }
             CommandGroup(after: .appInfo) {
@@ -44,11 +46,15 @@ struct iCleanerApp: App {
                     .disabled(removal.isWorking)
             }
             CommandGroup(replacing: .appSettings) {
-                Button("Настройки…") { appList.isSettingsOpen = true }
+                Button("Настройки…") { appList.page = .settings }
                     .keyboardShortcut(",")
                     .disabled(removal.isWorking)
             }
             CommandGroup(after: .toolbar) {
+                Button("История") { appList.page = .history }
+                    .keyboardShortcut("y")
+                    .disabled(removal.isWorking)
+
                 Button("Обновить список") { appList.load() }
                     .keyboardShortcut("r")
                     .disabled(removal.isWorking)

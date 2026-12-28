@@ -41,7 +41,7 @@ struct WindowSnapshots {
     @Test(arguments: ThemeID.allCases)
     func settings(themeID: ThemeID) async throws {
         let (appList, leftovers) = try await figmaPage()
-        appList.isSettingsOpen = true
+        appList.page = .settings
 
         try await render(
             window(appList, leftovers, Self.harmlessRemoval()), named: "settings-\(themeID.rawValue)", theme: themeID)
@@ -64,10 +64,27 @@ struct WindowSnapshots {
         try await render(banners, named: "banners-\(themeID.rawValue)", theme: themeID)
     }
 
+    @Test(arguments: ThemeID.allCases)
+    func history(themeID: ThemeID) async throws {
+        let (appList, leftovers) = try await figmaPage()
+        appList.page = .history
+
+        try await render(
+            window(appList, leftovers, Self.harmlessRemoval(), history: TestHistory.everyKind),
+            named: "history-\(themeID.rawValue)", theme: themeID)
+    }
+
+    @Test func emptyHistory() async throws {
+        let (appList, leftovers) = try await figmaPage()
+        appList.page = .history
+
+        try await render(window(appList, leftovers, Self.harmlessRemoval()), named: "history-empty")
+    }
+
     @Test func diskAccess() async throws {
         let window = MainWindow(
             appList: AppListModel(), leftovers: LeftoversModel(), diskAccess: DiskAccessModel(probe: { false }),
-            removal: Self.harmlessRemoval(), updates: TestUpdates.quiet)
+            history: HistoryModel(readEntries: { [] }), removal: Self.harmlessRemoval(), updates: TestUpdates.quiet)
 
         try await render(window, named: "disk-access")
     }
@@ -101,11 +118,11 @@ struct WindowSnapshots {
 
     private func window(
         _ appList: AppListModel, _ leftovers: LeftoversModel, _ removal: RemovalModel,
-        updates: UpdateModel = TestUpdates.quiet
+        updates: UpdateModel = TestUpdates.quiet, history: [HistoryEntry] = []
     ) -> MainWindow {
         MainWindow(
-            appList: appList, leftovers: leftovers, diskAccess: DiskAccessModel(probe: { true }), removal: removal,
-            updates: updates)
+            appList: appList, leftovers: leftovers, diskAccess: DiskAccessModel(probe: { true }),
+            history: HistoryModel(readEntries: { history }), removal: removal, updates: updates)
     }
 
     private static func harmlessRemoval(isAppOpen: Bool = false) -> RemovalModel {

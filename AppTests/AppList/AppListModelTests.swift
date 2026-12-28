@@ -34,30 +34,43 @@ struct AppListModelTests {
         #expect(model.visibleApps == [TestApps.figma])
     }
 
-    @Test func settingsCloseWhenAnyRowIsClicked() async {
+    @Test(arguments: [OpenPage.settings, .history])
+    func pageClosesWhenAnyRowIsClicked(page: OpenPage) async {
         let model = await loadedModel()
         model.selection = TestApps.figma
 
         for clicked in [TestApps.figma, TestApps.zed] {
-            model.isSettingsOpen = true
+            model.page = page
             #expect(model.highlighted == nil)
 
             model.highlighted = clicked
-            #expect(!model.isSettingsOpen)
+            #expect(model.page == .apps)
             #expect(model.selection == clicked)
             #expect(model.highlighted == clicked)
         }
     }
 
-    @Test func openSettingsDoNotForgetTheApp() async {
+    @Test(arguments: [OpenPage.settings, .history])
+    func openPageDoesNotForgetTheApp(page: OpenPage) async {
         let model = await loadedModel()
         model.selection = TestApps.figma
-        model.isSettingsOpen = true
+        model.page = page
 
         model.highlighted = nil
 
-        #expect(model.isSettingsOpen)
+        #expect(model.page == page)
         #expect(model.selection == TestApps.figma)
+    }
+
+    @Test func secondClickOnThePageButtonClosesIt() async {
+        let model = await loadedModel()
+
+        model.toggle(.history)
+        #expect(model.page == .history)
+        model.toggle(.settings)
+        #expect(model.page == .settings)
+        model.toggle(.settings)
+        #expect(model.page == .apps)
     }
 
     @Test func reloadForgetsRemovedSelection() async {

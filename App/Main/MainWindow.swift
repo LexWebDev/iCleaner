@@ -5,6 +5,7 @@ struct MainWindow: View {
     let appList: AppListModel
     let leftovers: LeftoversModel
     let diskAccess: DiskAccessModel
+    let history: HistoryModel
     let removal: RemovalModel
     let updates: UpdateModel
 
@@ -30,20 +31,23 @@ struct MainWindow: View {
         .frame(minWidth: 900, minHeight: 600)
         .ignoresSafeArea()
         .onChange(of: appList.selection?.bundleURL) { showSelection() }
+        .onChange(of: appList.page) { closeSummaryForHistory() }
         .onChange(of: showsSummary) { refreshAfterSummary() }
         .onChange(of: scenePhase) { refreshAccess() }
     }
 
     @ViewBuilder private var detail: some View {
-        if appList.isSettingsOpen {
+        if appList.page == .settings {
             SettingsView(
                 themeStore: themeStore, diskAccess: diskAccess, updates: updates, languageStore: languageStore,
                 restart: canRestart ? { removal.whenSettled(Relaunch.now) } : nil
-            ) { appList.isSettingsOpen = false }
+            ) { appList.page = .apps }
         } else if diskAccess.needsIntroduction {
             DiskAccessView(model: diskAccess, theme: themeStore.current)
         } else if showsSummary {
             RemovalSummaryView(removal: removal, theme: themeStore.current)
+        } else if appList.page == .history {
+            HistoryView(model: history, removal: removal, theme: themeStore.current) { appList.page = .apps }
         } else if let app = leftovers.app {
             VStack(spacing: 0) {
                 LeftoversView(
@@ -81,6 +85,12 @@ struct MainWindow: View {
         removal.dismiss()
 
         leftovers.show(app, installed: appList.installed)
+    }
+
+    private func closeSummaryForHistory() {
+        guard appList.page == .history else { return }
+
+        removal.dismiss()
     }
 
     private func refreshAfterSummary() {

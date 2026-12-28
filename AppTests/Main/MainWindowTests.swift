@@ -55,8 +55,8 @@ struct MainWindowTests {
         let removal = RemovalModel(
             runningApps: ClosedApps(), perform: { _ in RemovalReport() }, restore: { _ in [:] }, reload: {})
         let view = MainWindow(
-            appList: appList, leftovers: leftovers, diskAccess: DiskAccessModel(probe: { true }), removal: removal,
-            updates: TestUpdates.available)
+            appList: appList, leftovers: leftovers, diskAccess: DiskAccessModel(probe: { true }),
+            history: HistoryModel(readEntries: { [] }), removal: removal, updates: TestUpdates.available)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1080, height: 700),
             styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)

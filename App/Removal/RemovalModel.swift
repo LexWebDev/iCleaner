@@ -174,9 +174,21 @@ final class RemovalModel {
     }
 
     @discardableResult
+    func restore(_ entry: HistoryEntry, sizes: [URL: Int64]) -> Task<Void, Never>? {
+        guard !isRestarting, state == .idle, !entry.returnable.isEmpty else { return nil }
+        request = RemovalRequest(entry, sizes: sizes)
+
+        return restore(entry.returnable)
+    }
+
+    @discardableResult
     func restore() -> Task<Void, Never>? {
         let items = returnableItems
-        guard !items.isEmpty else { return nil }
+
+        return items.isEmpty ? nil : restore(items)
+    }
+
+    private func restore(_ items: [MovedItem]) -> Task<Void, Never> {
         let previouslyReturned = returnedURLs
         state = .working(.restoring)
 

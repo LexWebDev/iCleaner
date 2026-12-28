@@ -10,7 +10,7 @@ final class AppListModel {
 
     var query = ""
     var selection: AppIdentity?
-    var isSettingsOpen = false
+    var page = OpenPage.apps
 
     @ObservationIgnored private let loadApps: () async -> InstalledApps
     @ObservationIgnored private let measure: (InstalledApps) -> AsyncStream<MeasuredSize>
@@ -27,10 +27,10 @@ final class AppListModel {
     }
 
     var highlighted: AppIdentity? {
-        get { isSettingsOpen ? nil : selection }
+        get { page == .apps ? selection : nil }
         set {
-            guard newValue != nil || !isSettingsOpen else { return }
-            isSettingsOpen = false
+            guard newValue != nil || page == .apps else { return }
+            page = .apps
             selection = newValue
         }
     }
@@ -40,6 +40,10 @@ final class AppListModel {
         guard !text.isEmpty else { return installed.listed }
 
         return installed.listed.filter { $0.displayName.localizedStandardContains(text) }
+    }
+
+    func toggle(_ newPage: OpenPage) {
+        page = page == newPage ? .apps : newPage
     }
 
     func size(of app: AppIdentity) -> ItemSize {

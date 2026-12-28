@@ -33,10 +33,17 @@ struct AppListView: View {
 
             Spacer()
 
-            Button("Настройки") { model.isSettingsOpen.toggle() }
-                .buttonStyle(.plain)
-                .foregroundStyle(model.isSettingsOpen ? .primary : .secondary)
+            pageButton("История", page: .history)
+                .padding(.trailing, 8)
+
+            pageButton("Настройки", page: .settings)
         }
+    }
+
+    private func pageButton(_ title: LocalizedStringKey, page: OpenPage) -> some View {
+        Button(title) { model.toggle(page) }
+            .buttonStyle(.plain)
+            .foregroundStyle(model.page == page ? .primary : .secondary)
     }
 
     private var searchField: some View {
