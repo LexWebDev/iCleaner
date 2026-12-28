@@ -11,7 +11,7 @@ settings:
     CODE_SIGN_IDENTITY: Apple Development
     ENABLE_HARDENED_RUNTIME: YES
     SWIFT_EMIT_LOC_STRINGS: YES
-    MARKETING_VERSION: 0.1.1
+    MARKETING_VERSION: 0.2.0
     CURRENT_PROJECT_VERSION: $(MARKETING_VERSION)
     UPDATE_FEED_URL: https://github.com/LexWebDev/iCleaner/releases/latest/download/appcast.xml
     UPDATE_PUBLIC_KEY: jRI4M8FhWpPveZBHFmrDjd6AnXwHqGwVuI8J5Y1SZms=

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- History of removals: see what was removed or cleaned and when, and put it back while it is still in the Trash, even after a restart. Open it at the bottom of the app list or with ⌘Y.
+- Never overwrites a file that has taken the old place, and says which files can no longer be put back.
+- For safety, system services and files of Apple's own apps are not put back from History, only right after the removal.
+- Removals made by versions 0.1.0 and 0.1.1 are listed, but can only be put back by hand.
+
 ## 0.1.1
 
 - Finds more of what apps leave behind: downloaded Firefox and Zen updates, and the folders of VS Code, OBS and ChatGPT.
