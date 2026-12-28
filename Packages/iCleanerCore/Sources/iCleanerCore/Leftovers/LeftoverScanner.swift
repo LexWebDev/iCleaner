@@ -51,6 +51,7 @@ private struct ScanPass {
 
         scanDotPaths(report: report)
         scanUpdaterFolders(report: report)
+        scanMozillaUpdates(report: report)
         offerWebApps(report: report)
     }
 
@@ -83,7 +84,7 @@ private struct ScanPass {
     private func scanDotPaths(report: (ScanEvent) -> Void) {
         var seenFileNumbers: Set<UInt64> = []
 
-        for path in locations.exactPaths(for: target.names) {
+        for path in locations.exactPaths(of: target) {
             guard case .present(let fileNumber) = FolderInspector.presence(of: path),
                 seenFileNumbers.insert(fileNumber).inserted,
                 let verdict = rules.verdict(for: ItemKey(fileName: path.lastPathComponent), in: .homeDotfiles)
@@ -105,6 +106,15 @@ private struct ScanPass {
                 sharedWith: otherOwners, category: .cache)
             report(.found(leftover))
         }
+    }
+
+    private func scanMozillaUpdates(report: (ScanEvent) -> Void) {
+        let folder = locations.mozillaUpdates(of: target)
+        guard FolderInspector.presence(of: folder) != .missing,
+            !FolderInspector.leadsThroughLink(folder, below: locations.homeLibrary)
+        else { return }
+
+        report(.found(Leftover(url: folder, certainty: .certain, reason: .updaterFolder, category: .cache)))
     }
 
     private func offerWebApps(report: (ScanEvent) -> Void) {

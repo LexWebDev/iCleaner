@@ -1,6 +1,10 @@
 import Foundation
 
 struct IdentifierBase: Sendable {
+    private static let channelNames: Set<String> = [
+        "alpha", "beta", "canary", "dev", "insiders", "nightly", "preview", "testing",
+    ]
+
     private let text: String
     private let longerPrefix: String
     private let partCount: Int
@@ -20,12 +24,21 @@ struct IdentifierBase: Sendable {
 
         return partCount >= 3 && identifier.hasPrefix(longerPrefix)
     }
+
+    /// `com.google.Chrome.canary` continues `com.google.Chrome`, but it is a separate app.
+    func isContinuedByAnotherChannel(_ identifier: String) -> Bool {
+        guard identifier.hasPrefix(longerPrefix) else { return false }
+        let continuation = identifier.dropFirst(longerPrefix.count).split(separator: ".").map(String.init)
+
+        return !Self.channelNames.isDisjoint(with: continuation)
+    }
 }
 
 struct ComparableIdentity: Sendable {
     let app: AppIdentity
     let mainIdentifier: IdentifierBase
     let names: Set<String>
+    let identifierName: String?
     let vendor: VendorNames
     private let nestedIdentifiers: [IdentifierBase]
     private let groups: Set<String>
@@ -34,6 +47,7 @@ struct ComparableIdentity: Sendable {
         self.app = app
         mainIdentifier = IdentifierBase(app.bundleIdentifier)
         names = Set(app.names.map(ItemKey.normalize).filter { $0.count >= SearchLocations.minimumNameLength })
+        identifierName = IdentifierName.name(of: app)
         vendor = VendorNames(app: app)
         nestedIdentifiers = app.nestedIdentifiers.map(IdentifierBase.init)
         groups = Set(app.applicationGroups.map { $0.lowercased() })

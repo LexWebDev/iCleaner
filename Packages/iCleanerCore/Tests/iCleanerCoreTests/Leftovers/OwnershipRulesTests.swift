@@ -60,6 +60,9 @@ struct OwnershipRulesTests {
         RuleCase(
             target: KnownApps.xcode, file: "com.apple.dt.Xcode", kind: .caches, expected: .possible(.bundleIdentifier)),
         RuleCase(
+            target: KnownApps.obs, file: "obs-studio", kind: .applicationSupport, expected: .possible(.nameOnly)),
+        RuleCase(target: KnownApps.vsCode, file: ".vscode", kind: .homeDotfiles, expected: .possible(.nameOnly)),
+        RuleCase(
             target: KnownApps.app("Teamless", id: "com.example.main", nested: ["com.example.tool"]),
             file: "com.example.tool", kind: .caches, expected: .possible(.nestedIdentifier)),
     ]
@@ -85,6 +88,16 @@ struct OwnershipRulesTests {
             target: KnownApps.app("Desktop", id: "com.github.GitHubClient"), file: "com.github.atom", kind: .caches,
             expected: nil),
         RuleCase(target: KnownApps.figma, file: "com.google.Chrome.app.abc.plist", kind: .other, expected: nil),
+        RuleCase(target: KnownApps.obs, file: "obs-studio", kind: .other, expected: nil),
+        RuleCase(
+            target: KnownApps.obs, others: [KnownApps.app("OBS-Studio", id: "org.other.recorder")],
+            file: "obs-studio", kind: .applicationSupport, expected: nil),
+        RuleCase(target: KnownApps.figma, file: "Desktop", kind: .applicationSupport, expected: nil),
+        RuleCase(
+            target: KnownApps.app("Bar", id: "com.acme.acme"), file: "Acme", kind: .applicationSupport, expected: nil),
+        RuleCase(
+            target: KnownApps.app("Tool", id: "org.example.mobilesync"), file: "MobileSync", kind: .applicationSupport,
+            expected: nil),
         RuleCase(
             target: KnownApps.tablePlus,
             others: [KnownApps.app("Other", id: "org.other.app", nested: ["com.tinyapp.kit"])],
@@ -107,6 +120,14 @@ struct OwnershipRulesTests {
             #expect(verdict?.certainty == .shared)
             #expect(verdict?.sharedWith == ["Figma"])
         }
+    }
+
+    @Test func folderNamedByTheIdentifierOfTwoAppsIsShared() {
+        let fork = KnownApps.app("Recorder", id: "org.fork.obs-studio")
+        let verdict = Self.rules(for: KnownApps.obs, others: [fork])
+            .verdict(for: ItemKey(fileName: "obs-studio"), in: .applicationSupport)
+
+        #expect(verdict == RuleVerdict(certainty: .shared, reason: .nameOnly, sharedWith: ["Recorder"]))
     }
 
     @Test func groupDeclaredByAnotherAppIsShared() {

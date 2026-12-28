@@ -33,6 +33,7 @@ public struct SearchLocations: Sendable {
 
     public let all: [SearchLocation]
     private let home: URL
+    let homeLibrary: URL
 
     public init(home: URL, localLibrary: URL) {
         self.home = home
@@ -64,9 +65,14 @@ public struct SearchLocations: Sendable {
         ]
 
         let homeLibrary = home.appending(path: "Library")
+        self.homeLibrary = homeLibrary
         let userLocations = userFolders.map { SearchLocation(url: homeLibrary.appending(path: $0.0), kind: $0.1) }
         let localLocations = localFolders.map { SearchLocation(url: localLibrary.appending(path: $0.0), kind: $0.1) }
         all = userLocations + localLocations
+    }
+
+    func exactPaths(of app: AppIdentity) -> [URL] {
+        exactPaths(for: app.names + [IdentifierName.name(of: app)].compactMap(\.self))
     }
 
     public func exactPaths(for names: [String]) -> [URL] {
@@ -83,6 +89,13 @@ public struct SearchLocations: Sendable {
 
     public func updaterFolders(named name: String) -> [URL] {
         ["Caches", "Application Support/Caches"].map { home.appending(path: "Library/\($0)/\(name)") }
+    }
+
+    /// Firefox and its relatives repeat the whole path of the app here: `updates/Applications/Firefox`.
+    func mozillaUpdates(of app: AppIdentity) -> URL {
+        let appPath = app.bundleURL.deletingPathExtension().path(percentEncoded: false)
+
+        return homeLibrary.appending(path: "Caches/Mozilla/updates").appending(path: String(appPath.dropFirst()))
     }
 
     private func isUsableDotName(_ name: String) -> Bool {

@@ -55,6 +55,25 @@ struct OverreachTests {
         #expect(verdict == RuleVerdict(certainty: .shared, reason: .bundleIdentifier, sharedWith: ["Design Suite"]))
     }
 
+    @Test(arguments: [
+        "com.google.chrome.for.testing.plist", "com.google.Chrome.canary", "com.google.Chrome.beta.helper",
+    ])
+    func anotherReleaseChannelIsNotTheAppItself(file: String) {
+        #expect(verdict(for: file, in: .other, target: KnownApps.chrome) == .possible(.sameVendor))
+    }
+
+    @Test func componentWithAChannelNameBelongsToTheApp() {
+        let app = KnownApps.app("Main", id: "com.example.main", nested: ["com.example.main.preview"])
+
+        #expect(verdict(for: "com.example.main.preview", in: .containers, target: app) == .certain(.bundleIdentifier))
+    }
+
+    @Test func channelAppOwnsItsFiles() {
+        let canary = KnownApps.app("Google Chrome Canary", id: "com.google.Chrome.canary")
+
+        #expect(verdict(for: "com.google.Chrome.canary", in: .caches, target: canary) == .certain(.bundleIdentifier))
+    }
+
     @Test(arguments: ["AddressBook", "MobileSync", "Music", "iCloud", "CallHistoryDB", "DiagnosticReports", "Caches"])
     func systemFolderIsNeverMatchedByName(name: String) {
         let impostor = KnownApps.app(name, id: "org.example.impostor")

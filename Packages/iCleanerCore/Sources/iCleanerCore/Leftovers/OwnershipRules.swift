@@ -54,7 +54,7 @@ public struct OwnershipRules: Sendable {
             }
         }
 
-        return nameVerdict(for: key, in: kind) ?? vendorVerdict(for: key)
+        return nameVerdict(for: key, in: kind) ?? identifierNameVerdict(for: key, in: kind) ?? vendorVerdict(for: key)
     }
 
     public func isVendorFolder(_ key: ItemKey) -> Bool {
@@ -101,7 +101,12 @@ extension OwnershipRules {
             return isCopy || other.declaresGroup(key) || other.hasComponent(key)
         }
 
-        return .verdict(coOwners.isEmpty ? .certain(.bundleIdentifier) : .shared(.bundleIdentifier, with: coOwners))
+        guard coOwners.isEmpty else { return .verdict(.shared(.bundleIdentifier, with: coOwners)) }
+
+        let isAnotherChannel =
+            target.mainIdentifier.isContinuedByAnotherChannel(key.identifier) && !target.hasComponent(key)
+
+        return .verdict(isAnotherChannel ? .possible(.sameVendor) : .certain(.bundleIdentifier))
     }
 
     private func checkGroup(_ key: ItemKey) -> Decision {
@@ -139,6 +144,17 @@ extension OwnershipRules {
         }
 
         return isDataFolder && !isAppleTarget ? .certain(reason) : .possible(reason)
+    }
+
+    private func identifierNameVerdict(for key: ItemKey, in kind: LocationKind) -> RuleVerdict? {
+        guard key.name == target.identifierName, !SystemFolderNames.contains(key.name),
+            kind == .homeDotfiles || Self.dataFolderKinds.contains(kind),
+            !others.contains(where: { $0.names.contains(key.name) })
+        else { return nil }
+
+        let claimants = others.filter { $0.identifierName == key.name }
+
+        return claimants.isEmpty ? .possible(.nameOnly) : .shared(.nameOnly, with: claimants)
     }
 
     private func vendorVerdict(for key: ItemKey) -> RuleVerdict? {

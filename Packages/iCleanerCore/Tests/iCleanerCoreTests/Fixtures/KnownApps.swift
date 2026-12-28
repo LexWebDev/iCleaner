@@ -32,6 +32,8 @@ enum KnownApps {
         id: "com.microsoft.VSCodeInsiders",
         team: "UBF8T346G9"
     )
+    static let firefox = app("Firefox", id: "org.mozilla.firefox", team: "43AQ936H96")
+    static let obs = app("OBS", id: "com.obsproject.obs-studio")
     static let docker = app(
         "Docker",
         id: "com.docker.docker",

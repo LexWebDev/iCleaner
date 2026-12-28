@@ -16,7 +16,9 @@ public struct RemovalGuard: Sendable {
         appNames = Set(target.names.map(ItemKey.normalize))
 
         let updaterFolders = target.updaterFolderName.map(locations.updaterFolders) ?? []
-        let single = [target.bundleURL] + webApps + locations.exactPaths(for: target.names) + updaterFolders
+        let single =
+            [target.bundleURL] + webApps + locations.exactPaths(of: target) + updaterFolders
+            + [locations.mozillaUpdates(of: target)]
         exactPaths = Set(single.map(Self.path(of:)))
     }
 
@@ -86,9 +88,12 @@ public struct RemovalGuard: Sendable {
     /// Links above the search folders (`/var` → `/private/var`) are fine, links below them are not.
     private func leadsThroughLink(_ url: URL) -> Bool {
         let parent = Self.parent(of: Self.path(of: url))
-        let isInsideLocation = location(at: parent) != nil || isVendorFolder(parent)
-        let foldersToCheck =
-            isInsideLocation && location(at: parent) == nil ? [parent, Self.parent(of: parent)] : [parent]
+        var foldersToCheck = [parent]
+
+        while let folder = foldersToCheck.last, location(at: folder) == nil {
+            guard folder.count > 1 else { return FolderInspector.isSymbolicLink(URL(filePath: parent)) }
+            foldersToCheck.append(Self.parent(of: folder))
+        }
 
         return foldersToCheck.contains { FolderInspector.isSymbolicLink(URL(filePath: $0)) }
     }

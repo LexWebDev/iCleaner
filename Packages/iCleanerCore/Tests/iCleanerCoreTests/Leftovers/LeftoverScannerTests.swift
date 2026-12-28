@@ -67,6 +67,40 @@ struct LeftoverScannerTests {
         #expect(shared[folder]?.sharedWith == ["Figma Beta"])
     }
 
+    @Test func findsTheMozillaUpdatesOfThisAppOnly() async throws {
+        let updates = "home/Library/Caches/Mozilla/updates"
+        let own = try mac.addFolder("\(updates)/Applications/Firefox")
+        let foreign = try mac.addFolder("\(updates)/Applications/Zen")
+        let locations = SearchLocations(home: mac.home, localLibrary: mac.localLibrary)
+        let removalGuard = RemovalGuard(locations: locations, target: KnownApps.firefox, webApps: [])
+
+        let found = found(await events(for: KnownApps.firefox))
+
+        #expect(Array(found.keys) == ["\(updates)/Applications/Firefox"])
+        #expect(found.values.first?.certainty == .certain)
+        #expect(found.values.first?.reason == .updaterFolder)
+        #expect(found.values.first?.category == .cache)
+        #expect(throws: Never.self) { try removalGuard.check(own) }
+        #expect(throws: TrashError.outsideAllowedFolders) { try removalGuard.check(foreign) }
+        #expect(throws: TrashError.outsideAllowedFolders) { try removalGuard.check(own.deletingLastPathComponent()) }
+    }
+
+    @Test func mozillaUpdatesBehindALinkAreIgnored() async throws {
+        let documents = try mac.addFolder("home/Documents/updates")
+        try mac.addFolder("home/Documents/updates/Applications/Firefox")
+        let mozilla = try mac.addFolder("home/Library/Caches/Mozilla")
+        try FileManager.default.createSymbolicLink(
+            at: mozilla.appending(path: "updates"), withDestinationURL: documents)
+
+        let locations = SearchLocations(home: mac.home, localLibrary: mac.localLibrary)
+        let removalGuard = RemovalGuard(locations: locations, target: KnownApps.firefox, webApps: [])
+
+        #expect(found(await events(for: KnownApps.firefox)).isEmpty)
+        #expect(throws: TrashError.outsideAllowedFolders) {
+            try removalGuard.check(mozilla.appending(path: "updates/Applications/Firefox"))
+        }
+    }
+
     @Test func looksIntoUserAndLocalLibrary() async throws {
         try mac.addFile("home/Library/Preferences/com.figma.Desktop.plist")
         try mac.addFile("home/Library/Preferences/ByHost/com.figma.Desktop.ABC.plist")
@@ -182,6 +216,17 @@ struct LeftoverScannerTests {
 
         #expect(found.count == 2)
         #expect(found.values.allSatisfy { $0.certainty == .possible && $0.reason == .nameOnly })
+    }
+
+    @Test func dotFolderNamedByTheIdentifierIsOffered() async throws {
+        let folder = try mac.addFolder("home/.vscode")
+        let locations = SearchLocations(home: mac.home, localLibrary: mac.localLibrary)
+        let removalGuard = RemovalGuard(locations: locations, target: KnownApps.vsCode, webApps: [])
+
+        let found = found(await events(for: KnownApps.vsCode))
+
+        #expect(found["home/.vscode"]?.certainty == .possible)
+        #expect(throws: Never.self) { try removalGuard.check(folder) }
     }
 
     @Test func filesAreSortedByMeaning() async throws {

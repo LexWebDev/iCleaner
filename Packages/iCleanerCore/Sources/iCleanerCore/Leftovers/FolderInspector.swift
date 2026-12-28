@@ -39,6 +39,18 @@ enum FolderInspector {
         (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) ?? false
     }
 
+    static func leadsThroughLink(_ url: URL, below root: URL) -> Bool {
+        let rootPath = root.path(percentEncoded: false).withoutTrailingSlash
+        var folder = url.path(percentEncoded: false).withoutTrailingSlash
+
+        while folder.hasPrefix(rootPath + "/") {
+            folder = (folder as NSString).deletingLastPathComponent
+            if isSymbolicLink(URL(filePath: folder)) { return true }
+        }
+
+        return false
+    }
+
     static func mayContainDocuments(_ item: URL, in kind: LocationKind) -> Bool {
         switch kind {
         case .containers: hasDocuments(in: item.appending(path: "Data/Documents"))
