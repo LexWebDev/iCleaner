@@ -11,15 +11,20 @@ enum FolderInspector {
 
     static func key(for item: URL, in kind: LocationKind) -> ItemKey {
         let fileName = item.lastPathComponent
-        guard kind == .containers, UUID(uuidString: fileName) != nil,
-            let data = try? Data(contentsOf: item.appending(path: containerMetadataName)),
-            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
-            let identifier = (plist as? [String: Any])?["MCMMetadataIdentifier"] as? String
+        guard kind == .containers, UUID(uuidString: fileName) != nil, let identifier = containerIdentifier(of: item)
         else {
             return ItemKey(fileName: fileName)
         }
 
         return ItemKey(fileName: identifier)
+    }
+
+    static func containerIdentifier(of container: URL) -> String? {
+        guard let data = try? Data(contentsOf: container.appending(path: containerMetadataName)),
+            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil)
+        else { return nil }
+
+        return (plist as? [String: Any])?["MCMMetadataIdentifier"] as? String
     }
 
     static func presence(of url: URL) -> Presence {

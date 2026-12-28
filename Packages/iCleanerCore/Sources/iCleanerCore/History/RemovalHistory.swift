@@ -21,23 +21,20 @@ public struct RemovalHistory: Sendable {
 
     private func entry(from file: URL) -> HistoryEntry? {
         guard let record = try? JournalRecord(contentsOf: file) else { return nil }
-        let app = Self.app(of: record)
 
         return HistoryEntry(
-            id: file, app: app, date: record.date, isCleaning: Self.bundlePath(in: record) == nil,
-            items: record.moved.map { item(from: $0, of: app) })
+            id: file, app: Self.app(of: record), date: record.date, isCleaning: Self.bundlePath(in: record) == nil,
+            items: record.moved.map(item))
     }
 
-    private func item(from saved: JournalRecord.Item, of app: AppIdentity) -> HistoryItem {
+    private func item(from saved: JournalRecord.Item) -> HistoryItem {
         let original = URL(filePath: saved.from)
-        let (state, moved) = check(saved, original: original, app: app)
+        let (state, moved) = check(saved, original: original)
 
         return HistoryItem(original: original, category: saved.category ?? .data, state: state, moved: moved)
     }
 
-    private func check(
-        _ saved: JournalRecord.Item, original: URL, app: AppIdentity
-    ) -> (HistoryItem.State, MovedItem?) {
+    private func check(_ saved: JournalRecord.Item, original: URL) -> (HistoryItem.State, MovedItem?) {
         if saved.returned == true { return (.returned, nil) }
         guard let place = saved.to else { return (.unmarked, nil) }
         let trashed = URL(filePath: place)
@@ -53,11 +50,13 @@ public struct RemovalHistory: Sendable {
             return (.gone, nil)
         }
 
+        guard mark.folder == FileIdentity.expectedFolder(of: original) else { return (.refused, nil) }
+
         let origin = MovedItem.Origin(identity: identity, mark: mark)
         let moved = MovedItem(
             original: original, trashed: trashed, isHeld: restoreGuard.isHeld(trashed), origin: origin)
 
-        return restoreGuard.allows(moved, of: app) ? (.inTrash, moved) : (.refused, nil)
+        return restoreGuard.allows(moved) ? (.inTrash, moved) : (.refused, nil)
     }
 
     /// A removal always plans the app itself first, a cleaning never does.

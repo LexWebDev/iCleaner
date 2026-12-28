@@ -100,6 +100,31 @@ struct RemovalHistoryTests {
         #expect(states(of: entry) == [.inTrash, .refused, .inTrash])
     }
 
+    @Test func recordedFolderMustMatchThePlace() async throws {
+        await scene.removeZed()
+        let documents = try scene.mac.addFolder("home/Documents")
+        let caches = scene.mac.homeLibrary.appending(path: "Caches")
+        let folder = "\"folder\" : \"\(FileIdentity.realFolder(of: scene.cache.url) ?? "")\""
+        let forged = "\"folder\" : \"\(FileIdentity.realFolder(of: documents.appending(path: "x")) ?? "")\""
+        try scene.editJournal { $0.replacing(folder, with: forged) }
+
+        #expect(states(of: try #require(await scene.history.entries().first)) == [.inTrash, .refused, .inTrash])
+
+        try FileManager.default.removeItem(at: caches)
+        #expect(states(of: try #require(await scene.history.entries().first)) == [.inTrash, .refused, .inTrash])
+    }
+
+    @Test func missingFolderIsCreatedAgain() async throws {
+        await scene.removeZed()
+        try FileManager.default.removeItem(at: scene.mac.homeLibrary.appending(path: "Caches"))
+
+        let entry = try #require(await scene.history.entries().first)
+        let results = await scene.trash.restore(entry.returnable)
+
+        #expect(results.count == 3)
+        #expect(results.allSucceed())
+    }
+
     @Test func closedTrashIsNotTakenForAnEmptyOne() async throws {
         await scene.removeZed()
         let path = scene.trashFolder.path

@@ -10,12 +10,12 @@ struct RestoreGuardTests {
         scene = try HistoryScene()
     }
 
-    private func allows(_ original: String, from trashed: String = "Trash/x", app: AppIdentity? = nil) -> Bool {
+    private func allows(_ original: String, from trashed: String = "Trash/x") -> Bool {
         let root = scene.mac.root.path
         let item = MovedItem(
             original: URL(filePath: "\(root)/\(original)"), trashed: URL(filePath: "\(root)/\(trashed)"))
 
-        return scene.restoreGuard.allows(item, of: app ?? scene.zed)
+        return scene.restoreGuard.allows(item)
     }
 
     @Test(arguments: [
@@ -41,6 +41,8 @@ struct RestoreGuardTests {
         "home/Library/Application Support/CrashReporter",
         "home/Library/Application Support/AddressBook/x",
         "home/Library/Preferences/com.apple.finder.plist",
+        "home/Library/Caches/com.apple.dt.Xcode",
+        "home/Library/Application Support/crashreporter",
         "home/Library/Caches/../Mail/x",
         "Applications/tool",
         "Applications/A/B/C.app",
@@ -51,9 +53,24 @@ struct RestoreGuardTests {
         #expect(!allows(path))
     }
 
-    @Test func appleAppMayReturnItsOwnFiles() {
-        #expect(allows("home/Library/Caches/com.apple.dt.Xcode", app: KnownApps.xcode))
-        #expect(!allows("home/Library/Caches/com.apple.finder", app: KnownApps.xcode))
+    @Test func containerNamedByUUIDIsKnownByItsMetadata() throws {
+        let names = ["2FD6ACC5-1DB7-57F3-BC27-79AED949D5EC", "3FD6ACC5-1DB7-57F3-BC27-79AED949D5EC"]
+        for (name, identifier) in zip(names, ["dev.zed.Zed", "com.apple.Safari"]) {
+            let metadata = try PropertyListSerialization.data(
+                fromPropertyList: ["MCMMetadataIdentifier": identifier], format: .binary, options: 0)
+            let file = ".com.apple.containermanagerd.metadata.plist"
+            try scene.mac.addFile("home/Library/Containers/\(name)/\(file)", contents: metadata)
+            try scene.mac.addFile("Trash/\(name)/\(file)", contents: metadata)
+        }
+        let unknown = "home/Library/Containers/4FD6ACC5-1DB7-57F3-BC27-79AED949D5EC"
+
+        #expect(allows("home/Library/Containers/\(names[0])/Data/Library/Caches/x"))
+        #expect(!allows("home/Library/Containers/\(names[1])/Data/Library/Caches/x"))
+        #expect(!allows("\(unknown)/Data/Library/Caches/x"))
+
+        try FileManager.default.removeItem(at: scene.mac.homeLibrary.appending(path: "Containers"))
+        #expect(allows("home/Library/Containers/\(names[0])", from: "Trash/\(names[0])"))
+        #expect(!allows("home/Library/Containers/\(names[1])", from: "Trash/\(names[1])"))
     }
 
     @Test func takesFilesOnlyFromTheTrashAndTheHoldingFolder() throws {

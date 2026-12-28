@@ -17,12 +17,12 @@ public struct RestoreGuard: Sendable {
         self.holdingFolder = holdingFolder
     }
 
-    func allows(_ item: MovedItem, of app: AppIdentity) -> Bool {
+    func allows(_ item: MovedItem) -> Bool {
         guard let trashed = item.trashed, !Self.hasDotSegments(trashed), !Self.hasDotSegments(item.original) else {
             return false
         }
 
-        return (isInTrash(trashed) || isHeld(trashed)) && isKnownPlace(item.original, of: app)
+        return (isInTrash(trashed) || isHeld(trashed)) && isKnownPlace(item.original, trashed: trashed)
     }
 
     func isHeld(_ url: URL) -> Bool {
@@ -38,24 +38,35 @@ public struct RestoreGuard: Sendable {
         return trashFolders.contains { Self.realPath(of: $0) == folder }
     }
 
-    private func isKnownPlace(_ url: URL, of app: AppIdentity) -> Bool {
-        isInsideLibrary(url, of: app) || isApplication(url) || isDotPath(url)
+    private func isKnownPlace(_ url: URL, trashed: URL) -> Bool {
+        isInsideLibrary(url, trashed: trashed) || isApplication(url) || isDotPath(url)
     }
 
-    private func isInsideLibrary(_ url: URL, of app: AppIdentity) -> Bool {
+    private func isInsideLibrary(_ url: URL, trashed: URL) -> Bool {
         let path = Self.path(of: url)
-        guard !locations.all.contains(where: { Self.path(of: $0.url) == path }) else { return false }
+        guard !locations.all.contains(where: { Self.path(of: $0.url).lowercased() == path.lowercased() }) else {
+            return false
+        }
+
         let containing = locations.all.filter { path.hasPrefix(Self.path(of: $0.url) + "/") }
         guard let closest = containing.max(by: { Self.path(of: $0.url).count < Self.path(of: $1.url).count }),
-            let folderName = Self.names(of: url, below: closest.url).first
+            let key = Self.key(of: url, trashed: trashed, in: closest)
         else { return false }
 
-        let key = ItemKey(fileName: folderName)
-        let isForeignApple =
-            key.identifier.hasPrefix(Self.applePrefix) && !IdentifierBase(app.bundleIdentifier).owns(key.identifier)
-
-        return !isForeignApple && !SystemFolderNames.contains(key.name)
+        return !key.identifier.hasPrefix(Self.applePrefix) && !SystemFolderNames.contains(key.name)
             && !FolderInspector.leadsThroughLink(url, below: closest.url)
+    }
+
+    private static func key(of url: URL, trashed: URL, in location: SearchLocation) -> ItemKey? {
+        let names = names(of: url, below: location.url)
+        guard let folderName = names.first else { return nil }
+        guard location.kind == .containers, UUID(uuidString: folderName) != nil else {
+            return ItemKey(fileName: folderName)
+        }
+
+        let container = names.count == 1 ? trashed : location.url.appending(path: folderName)
+
+        return FolderInspector.containerIdentifier(of: container).map(ItemKey.init(fileName:))
     }
 
     /// The same depth as in the list of apps: the folder itself and one level below.

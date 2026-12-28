@@ -21,6 +21,15 @@ struct FileIdentity: Sendable, Equatable {
 
         return String(cString: resolved)
     }
+
+    /// The same as `realFolder`, also when some of the last folders do not exist yet.
+    static func expectedFolder(of url: URL) -> String? {
+        if let folder = realFolder(of: url) { return folder }
+        let parent = url.deletingLastPathComponent()
+        guard parent.pathComponents.count > 1 else { return nil }
+
+        return expectedFolder(of: parent).map { ($0 == "/" ? "" : $0) + "/" + parent.lastPathComponent }
+    }
 }
 
 extension String {
