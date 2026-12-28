@@ -3646,25 +3646,25 @@
         }
       }
     },
-    "Вернуть уже нельзя": {
+    "iCleaner не может вернуть": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can no longer be put back"
+            "value": "iCleaner can’t put these back"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вернуть уже нельзя"
+            "value": "iCleaner не может вернуть"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Повернути вже не можна"
+            "value": "iCleaner не може повернути"
           }
         }
       }

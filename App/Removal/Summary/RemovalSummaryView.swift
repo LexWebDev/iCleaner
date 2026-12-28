@@ -108,7 +108,7 @@ struct RemovalSummaryView: View {
 
         groups(of: outcome.returned)
         FailureList(title: "Не удалось вернуть", failures: outcome.failures)
-        FileList(title: "Вернуть уже нельзя", urls: Array(outcome.unavailable.keys)) { url in
+        FileList(title: "iCleaner не может вернуть", urls: Array(outcome.unavailable.keys)) { url in
             outcome.unavailable[url]?.text
         }
         automationHelp(Array(outcome.failures.values))

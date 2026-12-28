@@ -74,6 +74,18 @@ struct WindowSnapshots {
             named: "history-\(themeID.rawValue)", theme: themeID)
     }
 
+    @Test func partlyReturned() async throws {
+        let (appList, leftovers) = try await figmaPage()
+        let removal = Self.harmlessRemoval()
+        let entry = TestHistory.entry([
+            TestHistory.item("/Applications/Figma.app", .application, .gone), TestHistory.cache,
+            TestHistory.item("/Users/me/Library/Application Support/Figma", .data, .refused),
+        ])
+        await removal.restore(entry, sizes: [:])?.value
+
+        try await render(window(appList, leftovers, removal), named: "partly-returned")
+    }
+
     @Test func emptyHistory() async throws {
         let (appList, leftovers) = try await figmaPage()
         appList.page = .history
