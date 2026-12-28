@@ -5,15 +5,13 @@ struct OrphanDraft {
     let name: String
     private(set) var identifiers: Set<String> = []
     private(set) var files: [Leftover] = []
-    private(set) var isAlive = false
 
     init(name: String) {
         self.name = name
     }
 
-    mutating func add(_ file: Leftover, identifier: String? = nil, isAlive: Bool = false) {
+    mutating func add(_ file: Leftover, identifier: String? = nil) {
         files.append(file)
-        self.isAlive = self.isAlive || isAlive
         identifier.map { _ = identifiers.insert($0) }
     }
 

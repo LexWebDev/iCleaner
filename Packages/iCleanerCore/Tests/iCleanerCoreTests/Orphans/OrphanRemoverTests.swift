@@ -19,7 +19,8 @@ struct OrphanRemoverTests {
     private var zedInstalled: InstalledApps { InstalledApps(listed: [scene.zed], all: [scene.zed]) }
 
     private var finder: OrphanFinder {
-        OrphanFinder(locations: scene.locations, registry: FakeRegistry(known: []))
+        OrphanFinder(
+            locations: scene.locations, registry: FakeRegistry(known: []), signatures: FakeSignatures())
     }
 
     private var remover: OrphanRemover {
@@ -86,6 +87,22 @@ struct OrphanRemoverTests {
         #expect(report.failed.count == 2)
         #expect(scene.mac.exists(document) && scene.mac.exists(shared))
         #expect(await scene.history.entries().isEmpty)
+    }
+
+    @Test func guardHasTheLastWord() async throws {
+        let caches = scene.mac.homeLibrary.appending(path: "Caches")
+        let elsewhere = scene.mac.root.appending(path: "Elsewhere")
+        try FileManager.default.moveItem(at: caches, to: elsewhere)
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: elsewhere)
+        let file = Leftover(
+            url: caches.appending(path: "com.spotify.client"), certainty: .certain, reason: .bundleIdentifier)
+        let group = OrphanGroup(id: "com.spotify", name: "Spotify", files: [file], modified: nil)
+        try #require(await finder.find(installed: zedInstalled).groups.flatMap(\.files).contains { $0.url == file.url })
+
+        let report = await remover.remove([group], installed: zedInstalled)
+
+        #expect(report.failed == [file.url: .outsideAllowedFolders])
+        #expect(scene.mac.exists(elsewhere.appending(path: "com.spotify.client")))
     }
 
     @Test func deadAgentIsUnloadedFirst() async throws {

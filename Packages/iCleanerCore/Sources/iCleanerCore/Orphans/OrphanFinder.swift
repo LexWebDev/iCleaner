@@ -4,29 +4,27 @@ import Foundation
 public struct OrphanFinder: Sendable {
     private let locations: SearchLocations
     private let registry: any AppRegistry
+    private let reader: LivingClaimsReader
 
-    public init(locations: SearchLocations, registry: any AppRegistry) {
+    public init(locations: SearchLocations, registry: any AppRegistry, signatures: any SignatureReading) {
         self.locations = locations
         self.registry = registry
+        reader = LivingClaimsReader(signatures: signatures)
     }
 
     public func find(installed: InstalledApps) async -> OrphanSearch {
         let locations = locations
+        let others = await livingClaims(besides: installed)
         let pass = await Task.detached(priority: .userInitiated) {
-            var pass = OrphanPass(rules: OrphanRules(installed: installed), locations: locations)
+            var pass = OrphanPass(rules: OrphanRules(installed: installed, others: others), locations: locations)
             pass.run()
 
             return pass
         }.value
 
-        let services = LiveServices.identifiers(in: locations.systemServiceFolders)
         var groups: [OrphanGroup] = []
 
-        for (id, draft) in pass.drafts where !draft.isAlive {
-            guard !services.contains(where: { $0 == id || $0.hasPrefix(id + ".") }),
-                await !isKnown(draft.identifiers.union([id]))
-            else { continue }
-
+        for (id, draft) in pass.drafts where await !isKnown(draft.identifiers) {
             groups.append(draft.group(id: id))
         }
 
@@ -35,8 +33,20 @@ public struct OrphanFinder: Sendable {
             unreadable: pass.unreadable)
     }
 
+    private func livingClaims(besides installed: InstalledApps) async -> LivingClaims {
+        let libraries = [locations.homeLibrary, locations.localLibrary]
+        async let hidden = Task.detached(priority: .userInitiated) { ProgramFolders.programs(in: libraries) }.value
+        let programs = await registry.programs() + installed.all.map(\.bundleURL) + hidden
+
+        var claims = await reader.claims(of: programs)
+        claims.merge(
+            LiveServices.claims(shared: locations.systemServiceFolders, personalAgents: locations.personalAgents))
+
+        return claims
+    }
+
     private func isKnown(_ identifiers: Set<String>) async -> Bool {
-        for identifier in identifiers where await registry.knows(identifier) {
+        for identifier in Set(identifiers.flatMap(LivingClaims.prefixes)) where await registry.knows(identifier) {
             return true
         }
 
@@ -76,10 +86,9 @@ private struct OrphanPass {
             let file = Leftover(
                 url: item, certainty: trace.certainty, reason: .bundleIdentifier,
                 mayContainDocuments: FolderInspector.mayContainDocuments(item, in: kind), category: kind.category)
-            let isAlive = kind == .launchAgents && LiveServices.isAlive(item)
 
             drafts[trace.identifier, default: OrphanDraft(name: trace.name)]
-                .add(file, identifier: key.identifier, isAlive: isAlive)
+                .add(file, identifier: key.identifier)
         } else if kind == .caches {
             inspectUpdater(item)
         } else if kind == .applicationSupport, !OrphanRules.isIdentifier(key), !rules.isClaimed(folderNamed: fileName),

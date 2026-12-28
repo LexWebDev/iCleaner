@@ -34,11 +34,13 @@ public struct SearchLocations: Sendable {
     public let all: [SearchLocation]
     private let home: URL
     let homeLibrary: URL
+    let localLibrary: URL
     let personal: [SearchLocation]
     let systemServiceFolders: [URL]
 
     public init(home: URL, localLibrary: URL) {
         self.home = home
+        self.localLibrary = localLibrary
         systemServiceFolders = ["LaunchAgents", "LaunchDaemons", "PrivilegedHelperTools"]
             .map { localLibrary.appending(path: $0) }
 
@@ -76,6 +78,7 @@ public struct SearchLocations: Sendable {
         all = userLocations + localLocations
     }
 
+    var personalAgents: URL { homeLibrary.appending(path: "LaunchAgents") }
     var nestedUpdaters: URL { homeLibrary.appending(path: "Application Support/Caches") }
 
     func exactPaths(of app: AppIdentity) -> [URL] {

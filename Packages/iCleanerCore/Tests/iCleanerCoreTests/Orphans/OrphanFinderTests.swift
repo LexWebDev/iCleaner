@@ -16,7 +16,8 @@ struct OrphanFinderTests {
 
     private func find(known: Set<String> = []) async -> OrphanSearch {
         let locations = SearchLocations(home: mac.home, localLibrary: mac.localLibrary)
-        let finder = OrphanFinder(locations: locations, registry: FakeRegistry(known: known))
+        let finder = OrphanFinder(
+            locations: locations, registry: FakeRegistry(known: known), signatures: FakeSignatures())
 
         return await finder.find(installed: InstalledApps(listed: [figma], all: [figma]))
     }
@@ -141,6 +142,8 @@ struct OrphanFinderTests {
 
 struct FakeRegistry: AppRegistry {
     let known: Set<String>
+    var installed: [URL] = []
 
     func knows(_ identifier: String) async -> Bool { known.contains(identifier) }
+    func programs() async -> [URL] { installed }
 }

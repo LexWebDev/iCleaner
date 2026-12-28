@@ -51,7 +51,9 @@ extension AppRemover {
 }
 
 extension OrphanFinder {
-    public static var system: OrphanFinder { OrphanFinder(locations: .system, registry: SystemAppRegistry()) }
+    public static var system: OrphanFinder {
+        OrphanFinder(locations: .system, registry: SystemAppRegistry(), signatures: CodeSignatureReader())
+    }
 }
 
 extension OrphanRemover {

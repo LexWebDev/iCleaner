@@ -20,36 +20,38 @@ struct OrphanRules: Sendable {
     private static let appleMark = "com.apple"
     private static let partCount = 3
 
-    private let apps: [ComparableIdentity]
+    private let claims: LivingClaims
     private let companies: Set<String>
     private let claimedNames: Set<String>
     private let updaterFolders: Set<String>
 
-    init(installed: InstalledApps) {
-        apps = installed.all.map(ComparableIdentity.init)
-        companies = Set(apps.compactMap(\.vendor.identifierPrefix))
+    init(installed: InstalledApps, others: LivingClaims = LivingClaims()) {
+        let apps = installed.all.map(ComparableIdentity.init)
+        claims = installed.all.map(LivingClaims.init).reduce(into: others) { $0.merge($1) }
+        companies = claims.companies
         updaterFolders = Set(installed.all.compactMap { $0.updaterFolderName?.lowercased() })
 
-        let words = apps.flatMap { app in
-            Array(app.names) + [app.vendor.vendor, app.identifierName].compactMap(\.self)
-        }
+        let words = claims.names.union(apps.flatMap { [$0.vendor.vendor, $0.identifierName].compactMap(\.self) })
         claimedNames = Set(words.map(Self.plain).filter { $0.count >= SearchLocations.minimumNameLength })
     }
 
     func trace(of key: ItemKey, fileName: String) -> OrphanTrace? {
         let parts = Self.parts(of: key)
         guard Self.isIdentifier(key), !key.name.contains(Self.appleMark),
-            !SharedComponents.contain(key.identifier), !isOwned(key)
+            !SharedComponents.contain(key.identifier), !claims.own(key)
         else { return nil }
-
-        let isRelative = companies.contains("\(parts[0]).\(parts[1]).")
 
         let isNamed = parts[2].count >= SearchLocations.minimumNameLength && !Self.genericNames.contains(parts[2])
         let known = parts.prefix(isNamed ? Self.partCount : Self.partCount - 1)
 
-        return OrphanTrace(
-            identifier: known.joined(separator: "."), name: Self.displayName(known.last ?? "", in: fileName),
-            certainty: isRelative ? .possible : .certain)
+        let identifier = known.joined(separator: ".")
+        guard !claims.continues(identifier) else { return nil }
+
+        let name = Self.displayName(known.last ?? "", in: fileName)
+        let isDoubtful =
+            companies.contains("\(parts[0]).\(parts[1])") || claimedNames.contains(Self.plain(name))
+
+        return OrphanTrace(identifier: identifier, name: name, certainty: isDoubtful ? .possible : .certain)
     }
 
     /// Apps name folders loosely: `remove.bg` keeps its data in `remove.bg-desktop`.
@@ -62,13 +64,6 @@ struct OrphanRules: Sendable {
     func isClaimed(updaterFolder name: String) -> Bool {
         updaterFolders.contains(name.lowercased())
             || isClaimed(folderNamed: String(name.dropLast(EngineFolder.updaterSuffix.count)))
-    }
-
-    private func isOwned(_ key: ItemKey) -> Bool {
-        apps.contains { app in
-            app.mainIdentifier.owns(key.identifier) || app.hasComponent(key) || app.declaresGroup(key)
-                || app.names.contains(key.name)
-        }
     }
 
     /// `com.company.app`, unlike `warp.log.old`.
