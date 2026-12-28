@@ -16,7 +16,7 @@ extension RemovalModel {
                     return await remover.clean(request.parts, of: request.app)
                 }
             },
-            restore: { await Restorer(trash: .system).restore($0) },
+            restore: { await Restorer.system.restore($0) },
             reload: { appList.load() }
         )
     }

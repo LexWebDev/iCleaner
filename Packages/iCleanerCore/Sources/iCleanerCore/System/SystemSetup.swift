@@ -32,7 +32,7 @@ extension Trash where Self == FallbackTrash {
             finder: FinderScripts(),
             systemTrash: systemTrash,
             localLibrary: URL(filePath: "/Library"),
-            holdingFolder: URL.iCleanerSupport.appending(path: "Removed")
+            holdingFolder: .iCleanerHoldingFolder
         )
 
         return FallbackTrash(primary: systemTrash, fallback: finderTrash)
@@ -45,12 +45,39 @@ extension AppRemover {
             trash: .system,
             guard: RemovalGuard(locations: .system, target: app, webApps: webApps),
             agents: SystemLaunchAgents(),
-            journal: RemovalJournal(folder: URL.iCleanerSupport.appending(path: "Journal"))
+            journal: .system
+        )
+    }
+}
+
+extension RemovalJournal {
+    static var system: RemovalJournal { RemovalJournal(folder: .iCleanerJournal) }
+}
+
+extension Restorer {
+    public static var system: Restorer { Restorer(trash: .system, journal: .system) }
+}
+
+extension RemovalHistory {
+    public static var system: RemovalHistory {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+
+        return RemovalHistory(
+            folder: .iCleanerJournal,
+            guard: RestoreGuard(
+                locations: .system,
+                applicationFolders: [URL(filePath: "/Applications"), home.appending(path: "Applications")],
+                trashFolders: [home.appending(path: ".Trash")],
+                holdingFolder: .iCleanerHoldingFolder
+            )
         )
     }
 }
 
 extension URL {
+    fileprivate static var iCleanerJournal: URL { iCleanerSupport.appending(path: "Journal") }
+    fileprivate static var iCleanerHoldingFolder: URL { iCleanerSupport.appending(path: "Removed") }
+
     fileprivate static var iCleanerSupport: URL {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/iCleaner")
     }

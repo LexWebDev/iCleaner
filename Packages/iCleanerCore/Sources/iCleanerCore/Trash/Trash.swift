@@ -44,6 +44,7 @@ public struct MovedItem: Sendable, Equatable {
     struct Origin: Sendable, Equatable {
         let identity: FileIdentity
         let folder: String
+        let volume: String?
 
         init?(of url: URL) {
             guard let identity = FileIdentity(of: url), let folder = FileIdentity.realFolder(of: url) else {
@@ -52,6 +53,13 @@ public struct MovedItem: Sendable, Equatable {
 
             self.identity = identity
             self.folder = folder
+            volume = FileMark.volume(at: folder)
+        }
+
+        init(identity: FileIdentity, mark: FileMark) {
+            self.identity = identity
+            folder = mark.folder
+            volume = mark.volume
         }
     }
 }

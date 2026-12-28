@@ -15,7 +15,9 @@ public struct AppRemover: Sendable {
 
     public func remove(_ plan: RemovalPlan) async -> RemovalReport {
         var report = RemovalReport()
-        let note = journal.begin(plan.app, planned: [plan.app.bundleURL] + plan.leftovers.map(\.url))
+        let application = RemovalJournal.PlannedFile(url: plan.app.bundleURL, category: .application)
+        let files = plan.leftovers.map { RemovalJournal.PlannedFile(url: $0.url, category: $0.category) }
+        let note = journal.begin(plan.app, planned: [application] + files)
 
         await removeApplication(plan.app, report: &report)
         if report.applicationError == nil {
@@ -29,19 +31,19 @@ public struct AppRemover: Sendable {
 
     public func clean(_ parts: [AppPart], of app: AppIdentity) async -> RemovalReport {
         var report = RemovalReport()
-        var allowed: [URL] = []
+        var allowed: [RemovalJournal.PlannedFile] = []
 
         for part in parts where FolderInspector.presence(of: part.url) != .missing {
             do throws(TrashError) {
                 try removalGuard.check(part)
-                allowed.append(part.url)
+                allowed.append(RemovalJournal.PlannedFile(url: part.url, category: part.category))
             } catch {
                 report.failed[part.url] = error
             }
         }
 
         let note = journal.begin(app, planned: allowed)
-        await trashAll(allowed, report: &report)
+        await trashAll(allowed.map(\.url), report: &report)
         note.finish(report.moved)
 
         return report

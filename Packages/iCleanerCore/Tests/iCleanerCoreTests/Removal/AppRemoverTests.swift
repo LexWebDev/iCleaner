@@ -152,9 +152,10 @@ struct AppRemoverTests {
 
     @Test func restorePutsEverythingBack() async {
         let trash = FakeTrash(folder: mac.root.appending(path: "Trash"), log: log)
+        let journal = RemovalJournal(folder: mac.root.appending(path: "Journal"))
         let report = await remover().remove(plan([cache, agent]))
 
-        #expect(await Restorer(trash: trash).restore(report).isEmpty)
+        #expect(await Restorer(trash: trash, journal: journal).restore(report).isEmpty)
 
         for url in [zed.bundleURL, cache.url, agent.url] {
             #expect(mac.exists(url))

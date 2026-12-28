@@ -1,6 +1,11 @@
 import Foundation
 
 public struct RemovalJournal: Sendable {
+    struct PlannedFile: Sendable {
+        let url: URL
+        let category: FileCategory
+    }
+
     private let folder: URL
 
     public init(folder: URL) {
@@ -8,48 +13,58 @@ public struct RemovalJournal: Sendable {
     }
 
     /// Written before the first file moves: if iCleaner is stopped halfway, the note is already there.
-    func begin(_ app: AppIdentity, planned: [URL]) -> JournalNote {
+    func begin(_ app: AppIdentity, planned: [PlannedFile]) -> JournalNote {
         let date = Date.now
         let day = date.formatted(.iso8601.year().month().day())
         let file = folder.appending(path: "\(day) \(UUID().uuidString).json")
-        let note = JournalNote(file: file, app: app, date: date, planned: planned.map(\.path))
+        let note = JournalNote(file: file, app: app, date: date, planned: planned)
         note.update([])
 
         return note
     }
+
+    func markReturned(_ items: [MovedItem]) {
+        guard !items.isEmpty else { return }
+        let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+
+        for file in files ?? [] where file.pathExtension == "json" {
+            guard var record = try? JournalRecord(contentsOf: file) else { continue }
+            let positions = record.moved.indices.filter { index in
+                items.contains { record.moved[index].describes($0) }
+            }
+            guard !positions.isEmpty else { continue }
+
+            positions.forEach { record.moved[$0].returned = true }
+            try? record.write(to: file)
+        }
+    }
+}
+
+extension JournalRecord.Item {
+    fileprivate func describes(_ item: MovedItem) -> Bool {
+        from == item.original.path && to == item.trashed?.path && mark == item.mark
+    }
 }
 
 struct JournalNote: Sendable {
-    private struct Item: Encodable {
-        let from: String
-        let to: String?
-    }
-
-    private struct Contents: Encodable {
-        let app: String
-        let bundleIdentifier: String
-        let date: Date
-        let planned: [String]
-        let moved: [Item]
-    }
-
     let file: URL
     let app: AppIdentity
     let date: Date
-    let planned: [String]
+    let planned: [RemovalJournal.PlannedFile]
 
     func update(_ moved: [MovedItem]) {
-        let items = moved.map { Item(from: $0.original.path, to: $0.trashed?.path) }
-        let contents = Contents(
-            app: app.displayName, bundleIdentifier: app.bundleIdentifier, date: date, planned: planned, moved: items)
-
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        encoder.dateEncodingStrategy = .iso8601
+        let categories = Dictionary(planned.map { ($0.url, $0.category) }) { first, _ in first }
+        let items = moved.map { item in
+            JournalRecord.Item(
+                from: item.original.path, to: item.trashed?.path, mark: item.mark, category: categories[item.original])
+        }
+        let record = JournalRecord(
+            app: app.displayName, bundleIdentifier: app.bundleIdentifier, bundlePath: app.bundleURL.path, date: date,
+            planned: planned.map(\.url.path), moved: items)
 
         let folder = file.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? encoder.encode(contents).write(to: file, options: .atomic)
+        try? record.write(to: file)
     }
 
     func finish(_ moved: [MovedItem]) {

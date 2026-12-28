@@ -1,6 +1,6 @@
 import Foundation
 
-public enum FileCategory: Sendable, CaseIterable {
+public enum FileCategory: String, Codable, Sendable, CaseIterable {
     case application
     case cache
     case media
