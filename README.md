@@ -27,6 +27,10 @@ Keep the app and free the space taken by its caches, logs and downloaded media. 
 
 <img src=".github/images/en-clean.jpg" alt="Or only clean it">
 
+## Find what old apps left
+
+Leftovers lists files of apps you removed long ago by simply dragging them to the Trash. Nothing is ticked for you, every line says why the file looks ownerless, and everything can be put back.
+
 ## Change your mind
 
 Files go to the Trash, never past it. One button puts everything back in its place: right after the removal, or later from History, until you empty the Trash.

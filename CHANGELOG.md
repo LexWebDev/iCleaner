@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Leftovers: finds files of apps that were removed long ago. Open it at the bottom of the app list, check the list and tick what you don’t need.
+- Nothing is ticked in advance, doubtful finds are marked “Possibly”, and every file has a reason next to it.
+- Right before moving anything iCleaner checks again that the app has not been installed since. Every app gets its own line in History and can be put back alone.
+- The number of apps moved from the bottom of the list to the search field.
+
 ## 0.2.0
 
 - History of removals: see what was removed or cleaned and when, and put it back while it is still in the Trash, even after a restart. Open it at the bottom of the app list or with ⌘Y.
