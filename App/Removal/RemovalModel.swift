@@ -23,6 +23,9 @@ struct RestoreOutcome: Equatable {
     let returned: [URL]
     let failures: [URL: TrashError]
     let remaining: [MovedItem]
+    var unavailable: [URL: HistoryItem.State] = [:]
+
+    var isComplete: Bool { failures.isEmpty && unavailable.isEmpty }
 }
 
 enum RemovalState: Equatable {
@@ -178,17 +181,25 @@ final class RemovalModel {
         guard !isRestarting, state == .idle, !entry.returnable.isEmpty else { return nil }
         request = RemovalRequest(entry, sizes: sizes)
 
-        return restore(entry.returnable)
+        let lost = entry.items.filter { $0.state != .inTrash && $0.state != .returned }
+
+        return restore(entry.returnable, unavailable: Dictionary(lost.map { ($0.original, $0.state) }) { $1 })
     }
 
     @discardableResult
     func restore() -> Task<Void, Never>? {
         let items = returnableItems
 
-        return items.isEmpty ? nil : restore(items)
+        return items.isEmpty ? nil : restore(items, unavailable: unavailable)
     }
 
-    private func restore(_ items: [MovedItem]) -> Task<Void, Never> {
+    private var unavailable: [URL: HistoryItem.State] {
+        if case .restored(let outcome) = state { outcome.unavailable } else { [:] }
+    }
+
+    private func restore(
+        _ items: [MovedItem], unavailable: [URL: HistoryItem.State]
+    ) -> Task<Void, Never> {
         let previouslyReturned = returnedURLs
         state = .working(.restoring)
 
@@ -198,7 +209,9 @@ final class RemovalModel {
                 failures[item.original].map { $0 != .notInTrash } ?? false
             }
             let returned = previouslyReturned + items.map(\.original).filter { failures[$0] == nil }
-            state = .restored(RestoreOutcome(returned: returned, failures: failures, remaining: remaining))
+            state = .restored(
+                RestoreOutcome(
+                    returned: returned, failures: failures, remaining: remaining, unavailable: unavailable))
             reload()
         }
     }

@@ -33,6 +33,39 @@ struct MainWindowTests {
         #expect(leftovers.app == Self.apps[1])
     }
 
+    @Test func resultOfAReturnClosesWithTheHistory() async throws {
+        let removal = Self.harmlessRemoval()
+        let window = try await openWindow(removal: removal)
+        defer { window.close() }
+        appList.page = .history
+        try await Task.sleep(for: .milliseconds(100))
+        await removal.restore(TestHistory.entry([TestHistory.cache]), sizes: [:])?.value
+        #expect(removal.state != .idle)
+
+        appList.page = .apps
+        try await waitUntil { removal.state == .idle }
+
+        #expect(removal.state == .idle)
+    }
+
+    @Test func resultOfARemovalStaysWhileSettingsAreOpen() async throws {
+        let removal = Self.harmlessRemoval()
+        let window = try await openWindow(removal: removal)
+        defer { window.close() }
+        let request = RemovalRequest(app: Self.apps[0], mode: .remove, leftovers: [], parts: [], sizes: [:])
+        await removal.start(request)?.value
+
+        for page in [OpenPage.settings, .apps] {
+            appList.page = page
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(removal.state == .finished(RemovalReport()))
+        }
+
+        appList.page = .history
+        try await waitUntil { removal.state == .idle }
+        #expect(removal.state == .idle)
+    }
+
     @Test(arguments: [0.05, 0.5, 0.95])
     func nothingCoversTheList(horizontalPosition: Double) async throws {
         let window = try await openWindow()
@@ -51,12 +84,16 @@ struct MainWindowTests {
         }
     }
 
-    private func openWindow() async throws -> NSWindow {
-        let removal = RemovalModel(
-            runningApps: ClosedApps(), perform: { _ in RemovalReport() }, restore: { _ in [:] }, reload: {})
+    private static func harmlessRemoval() -> RemovalModel {
+        RemovalModel(runningApps: ClosedApps(), perform: { _ in RemovalReport() }, restore: { _ in [:] }, reload: {})
+    }
+
+    private func openWindow(
+        removal: RemovalModel = harmlessRemoval(), history: HistoryModel = HistoryModel(readEntries: { [] })
+    ) async throws -> NSWindow {
         let view = MainWindow(
             appList: appList, leftovers: leftovers, diskAccess: DiskAccessModel(probe: { true }),
-            history: HistoryModel(readEntries: { [] }), removal: removal, updates: TestUpdates.available)
+            history: history, removal: removal, updates: TestUpdates.available)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1080, height: 700),
             styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)

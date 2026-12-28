@@ -21,6 +21,11 @@ struct iCleanerApp: App {
         _updates = State(initialValue: .system(removal: removal))
     }
 
+    private func openHistory() {
+        removal.dismiss()
+        appList.page = .history
+    }
+
     var body: some Scene {
         Window("iCleaner", id: "main") {
             MainWindow(
@@ -51,7 +56,7 @@ struct iCleanerApp: App {
                     .disabled(removal.isWorking)
             }
             CommandGroup(after: .toolbar) {
-                Button("История") { appList.page = .history }
+                Button("История", action: openHistory)
                     .keyboardShortcut("y")
                     .disabled(removal.isWorking)
 

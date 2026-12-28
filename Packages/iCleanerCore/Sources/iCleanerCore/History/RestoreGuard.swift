@@ -45,7 +45,7 @@ public struct RestoreGuard: Sendable {
     }
 
     private func isKnownPlace(_ url: URL, trashed: URL) -> Bool {
-        isInsideLibrary(url, trashed: trashed) || isApplication(url) || isDotPath(url)
+        isUpdaterFolder(url) || isInsideLibrary(url, trashed: trashed) || isApplication(url) || isDotPath(url)
     }
 
     private func isInsideLibrary(_ url: URL, trashed: URL) -> Bool {
@@ -73,6 +73,23 @@ public struct RestoreGuard: Sendable {
         let container = names.count == 1 ? trashed : location.url.appending(path: folderName)
 
         return FolderInspector.containerIdentifier(of: container).map(ItemKey.init(fileName:))
+    }
+
+    private func isUpdaterFolder(_ url: URL) -> Bool {
+        let name = url.lastPathComponent
+        let isKnown = locations.updaterFolders(named: name).contains { Self.path(of: $0) == Self.path(of: url) }
+
+        return name.hasSuffix("-updater") && isKnown
+            && !FolderInspector.leadsThroughLink(url, below: locations.homeLibrary)
+    }
+
+    /// Caches keep nothing that could be blocked by a new folder, unlike the data of an app.
+    func needsItsFolder(_ url: URL) -> Bool {
+        let path = Self.path(of: url)
+        let closest = locations.all.filter { path.hasPrefix(Self.path(of: $0.url) + "/") }
+            .max { Self.path(of: $0.url).count < Self.path(of: $1.url).count }
+
+        return closest?.kind.category == .data
     }
 
     /// The same depth as in the list of apps: the folder itself and one level below.

@@ -22,19 +22,36 @@ public struct RemovalHistory: Sendable {
     private func entry(from file: URL) -> HistoryEntry? {
         guard let record = try? JournalRecord(contentsOf: file) else { return nil }
 
+        let isCleaning = record.cleaning ?? (Self.bundlePath(in: record) == nil)
+        let isInterrupted = record.finished.map { !$0 } ?? record.moved.isEmpty
+        let moved = record.moved.map { item(from: $0, isCleaning: isCleaning) }
+
         return HistoryEntry(
-            id: file, app: Self.app(of: record), date: record.date, isCleaning: Self.bundlePath(in: record) == nil,
-            items: record.moved.map(item))
+            id: file, app: Self.app(of: record), date: record.date, isCleaning: isCleaning,
+            isInterrupted: isInterrupted, items: moved + (isInterrupted ? Self.lostItems(in: record) : []))
     }
 
-    private func item(from saved: JournalRecord.Item) -> HistoryItem {
+    /// iCleaner was stopped before it could write down where these files went.
+    private static func lostItems(in record: JournalRecord) -> [HistoryItem] {
+        let recorded = Set(record.moved.map(\.from))
+
+        return record.planned
+            .filter { !recorded.contains($0) }
+            .map { URL(filePath: $0) }
+            .filter { FolderInspector.presence(of: $0) == .missing }
+            .map { HistoryItem(original: $0, category: .data, state: .unmarked) }
+    }
+
+    private func item(from saved: JournalRecord.Item, isCleaning: Bool) -> HistoryItem {
         let original = URL(filePath: saved.from)
-        let (state, moved) = check(saved, original: original)
+        let (state, moved) = check(saved, original: original, isCleaning: isCleaning)
 
         return HistoryItem(original: original, category: saved.category ?? .data, state: state, moved: moved)
     }
 
-    private func check(_ saved: JournalRecord.Item, original: URL) -> (HistoryItem.State, MovedItem?) {
+    private func check(
+        _ saved: JournalRecord.Item, original: URL, isCleaning: Bool
+    ) -> (HistoryItem.State, MovedItem?) {
         if saved.returned == true { return (.returned, nil) }
         guard let place = saved.to else { return (.unmarked, nil) }
         let trashed = URL(filePath: place)
@@ -56,12 +73,16 @@ public struct RemovalHistory: Sendable {
         let moved = MovedItem(
             original: original, trashed: trashed, isHeld: restoreGuard.isHeld(trashed), origin: origin)
 
-        return restoreGuard.allows(moved) ? (.inTrash, moved) : (.refused, nil)
+        guard restoreGuard.allows(moved) else { return (.refused, nil) }
+        let isFolderMissing = FolderInspector.presence(of: original.deletingLastPathComponent()) == .missing
+
+        return isCleaning && isFolderMissing && restoreGuard.needsItsFolder(original)
+            ? (.folderMissing, nil) : (.inTrash, moved)
     }
 
-    /// A removal always plans the app itself first, a cleaning never does.
+    /// Records of version 0.1 do not tell a removal from a cleaning, but only a removal starts with the app itself.
     private static func bundlePath(in record: JournalRecord) -> String? {
-        record.planned.first.flatMap { $0.hasSuffix(".app") ? $0 : nil }
+        record.planned.first.flatMap { $0.hasSuffix(".app") && !$0.contains("/Library/") ? $0 : nil }
     }
 
     private static func app(of record: JournalRecord) -> AppIdentity {

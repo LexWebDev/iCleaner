@@ -8,6 +8,8 @@ public struct HistoryItem: Sendable, Equatable {
         /// Removed by a version that did not remember enough to return the file safely.
         case unmarked
         case refused
+        /// The folder the file was taken from is away. Making an empty one would block its return.
+        case folderMissing
         case noAccess
     }
 
@@ -29,17 +31,21 @@ public struct HistoryEntry: Sendable, Equatable, Identifiable {
     public let app: AppIdentity
     public let date: Date
     public let isCleaning: Bool
+    public let isInterrupted: Bool
     public let items: [HistoryItem]
 
     public var returnable: [MovedItem] {
         items.filter { $0.state == .inTrash }.compactMap(\.moved)
     }
 
-    public init(id: URL, app: AppIdentity, date: Date, isCleaning: Bool, items: [HistoryItem]) {
+    public init(
+        id: URL, app: AppIdentity, date: Date, isCleaning: Bool, isInterrupted: Bool = false, items: [HistoryItem]
+    ) {
         self.id = id
         self.app = app
         self.date = date
         self.isCleaning = isCleaning
+        self.isInterrupted = isInterrupted
         self.items = items
     }
 }

@@ -12,6 +12,8 @@ struct JournalRecord: Codable, Sendable {
     let app: String
     let bundleIdentifier: String
     var bundlePath: String?
+    var cleaning: Bool?
+    var finished: Bool?
     let date: Date
     let planned: [String]
     var moved: [Item]

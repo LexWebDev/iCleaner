@@ -7,6 +7,7 @@ enum HistoryStatus: Equatable {
     case gone
     case unmarked
     case refused
+    case folderMissing
     case noAccess
     case interrupted
 
@@ -23,6 +24,8 @@ enum HistoryStatus: Equatable {
             self = .noAccess
         } else if states.contains(.refused) {
             self = .refused
+        } else if states.contains(.folderMissing) {
+            self = .folderMissing
         } else if returned > 0 {
             self = .returned(returned, of: states.count)
         } else {
@@ -39,8 +42,9 @@ enum HistoryStatus: Equatable {
         case .gone: "В корзине уже нет"
         case .unmarked: "Вернуть можно только вручную"
         case .refused: "Сюда iCleaner файлы не возвращает"
+        case .folderMissing: "Папки, где лежал файл, сейчас нет"
         case .noAccess: "Нет доступа к корзине"
-        case .interrupted: "Удаление прервалось"
+        case .interrupted: "Файлы остались на месте"
         }
     }
 }
@@ -53,6 +57,7 @@ extension HistoryItem.State {
         case .returned: "Возвращено"
         case .unmarked: "Вернуть можно только вручную"
         case .refused: "Сюда iCleaner файлы не возвращает"
+        case .folderMissing: "Папки, где лежал файл, сейчас нет"
         case .noAccess: "Нет доступа к корзине"
         }
     }

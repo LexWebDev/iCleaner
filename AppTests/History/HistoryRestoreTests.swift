@@ -35,6 +35,10 @@ struct HistoryRestoreTests {
         )
     }
 
+    private func outcome(of model: RemovalModel) -> RestoreOutcome? {
+        if case .restored(let outcome) = model.state { outcome } else { nil }
+    }
+
     @Test func returnsEverythingThatIsLeft() async {
         let model = model()
 
@@ -46,6 +50,37 @@ struct HistoryRestoreTests {
         #expect(model.returnedURLs == [TestHistory.bundle.original, TestHistory.cache.original])
         #expect(model.request?.app == TestApps.figma)
         #expect(recorder.reloads == 1)
+    }
+
+    @Test func resultTellsWhatCouldNotBeReturned() async throws {
+        let model = model()
+        await model.restore(entry, sizes: [:])?.value
+        let outcome = try #require(outcome(of: model))
+
+        #expect(!outcome.isComplete)
+        #expect(outcome.unavailable == [URL(filePath: "/x"): .gone])
+    }
+
+    @Test func repeatedReturnStillTellsWhatIsMissing() async throws {
+        let model = model()
+        recorder.failures = [TestHistory.cache.original: .cancelled]
+        await model.restore(entry, sizes: [:])?.value
+
+        recorder.failures = [:]
+        await model.restore()?.value
+        let outcome = try #require(outcome(of: model))
+
+        #expect(outcome.returned.count == 2)
+        #expect(!outcome.isComplete)
+    }
+
+    @Test func filesReturnedEarlierDoNotSpoilTheResult() async throws {
+        let model = model()
+        let entry = TestHistory.entry([TestHistory.cache, TestHistory.item("/y", .data, .returned)])
+        await model.restore(entry, sizes: [:])?.value
+        let outcome = try #require(outcome(of: model))
+
+        #expect(outcome.isComplete)
     }
 
     @Test func failedPartCanBeRepeated() async {

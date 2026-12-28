@@ -17,7 +17,7 @@ public struct AppRemover: Sendable {
         var report = RemovalReport()
         let application = RemovalJournal.PlannedFile(url: plan.app.bundleURL, category: .application)
         let files = plan.leftovers.map { RemovalJournal.PlannedFile(url: $0.url, category: $0.category) }
-        let note = journal.begin(plan.app, planned: [application] + files)
+        let note = journal.begin(plan.app, isCleaning: false, planned: [application] + files)
 
         await removeApplication(plan.app, report: &report)
         if report.applicationError == nil {
@@ -42,7 +42,7 @@ public struct AppRemover: Sendable {
             }
         }
 
-        let note = journal.begin(app, planned: allowed)
+        let note = journal.begin(app, isCleaning: true, planned: allowed)
         await trashAll(allowed.map(\.url), report: &report)
         note.finish(report.moved)
 

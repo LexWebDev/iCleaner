@@ -31,9 +31,9 @@ struct MainWindow: View {
         .frame(minWidth: 900, minHeight: 600)
         .ignoresSafeArea()
         .onChange(of: appList.selection?.bundleURL) { showSelection() }
-        .onChange(of: appList.page) { closeSummaryForHistory() }
+        .onChange(of: appList.page) { oldPage, newPage in closeResult(leaving: oldPage, for: newPage) }
         .onChange(of: showsSummary) { refreshAfterSummary() }
-        .onChange(of: scenePhase) { refreshAccess() }
+        .onChange(of: scenePhase) { refreshAfterReturn() }
     }
 
     @ViewBuilder private var detail: some View {
@@ -87,8 +87,9 @@ struct MainWindow: View {
         leftovers.show(app, installed: appList.installed)
     }
 
-    private func closeSummaryForHistory() {
-        guard appList.page == .history else { return }
+    /// The history keeps everything, so a result may close. Settings must not take away «Вернуть».
+    private func closeResult(leaving oldPage: OpenPage, for newPage: OpenPage) {
+        guard oldPage == .history || newPage == .history else { return }
 
         removal.dismiss()
     }
@@ -99,9 +100,14 @@ struct MainWindow: View {
         showSelection()
     }
 
-    private func refreshAccess() {
-        guard scenePhase == .active, !diskAccess.hasAccess else { return }
+    private func refreshAfterReturn() {
+        guard scenePhase == .active else { return }
 
-        diskAccess.refresh()
+        if !diskAccess.hasAccess {
+            diskAccess.refresh()
+        }
+        if appList.page == .history, !removal.isWorking {
+            history.load()
+        }
     }
 }

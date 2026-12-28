@@ -45,6 +45,15 @@ struct HistoryScene {
         return await remover.remove(RemovalPlan(app: zed, leftovers: [cache, agent], sharedConfirmed: false))
     }
 
+    @discardableResult
+    func clean(_ part: AppPart) async -> RemovalReport {
+        let remover = AppRemover(
+            trash: trash, guard: RemovalGuard(locations: locations, target: zed, webApps: []),
+            agents: FakeLaunchAgents(log: EventLog()), journal: journal)
+
+        return await remover.clean([part], of: zed)
+    }
+
     /// Changes the journal the way a stranger could: by editing its text.
     func editJournal(_ change: (String) -> String) throws {
         for file in try FileManager.default.contentsOfDirectory(at: journalFolder, includingPropertiesForKeys: nil) {

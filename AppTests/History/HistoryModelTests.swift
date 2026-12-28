@@ -40,6 +40,7 @@ struct HistoryModelTests {
             ([.unmarked, .gone], .unmarked),
             ([.noAccess, .noAccess], .noAccess),
             ([.refused, .gone], .refused),
+            ([.folderMissing], .folderMissing),
             ([], .interrupted),
         ] as [([HistoryItem.State], HistoryStatus)])
     func explainsTheEntry(states: [HistoryItem.State], expected: HistoryStatus) {

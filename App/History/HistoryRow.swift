@@ -81,8 +81,13 @@ struct HistoryRow: View {
         .accessibilityHint(entry.items.isEmpty ? "" : "Показать файлы")
     }
 
+    private var work: Text {
+        if entry.isInterrupted { return Text("Прервано") }
+
+        return Text(entry.isCleaning ? "Очищено" : "Удалено")
+    }
+
     private var details: some View {
-        let work = Text(entry.isCleaning ? "Очищено" : "Удалено")
         let date = Text(verbatim: Self.dateFormatter.string(from: entry.date))
 
         return Text("\(work) · \(date) · \(Text(status.text))")
