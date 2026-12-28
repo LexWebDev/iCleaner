@@ -17,6 +17,7 @@ public enum MatchReason: Sendable, Equatable {
     case sameVendor
     case chromeWebApp
     case updaterFolder
+    case engineFolder
 }
 
 public struct Leftover: Sendable, Hashable, Identifiable {

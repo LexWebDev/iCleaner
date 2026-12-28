@@ -24,8 +24,11 @@ struct OrphanRulesTests {
     }
 
     @Test(arguments: [
-        ("com.insomnia.app", "com.insomnia.app", "Insomnia"),
-        ("com.spotify.client", "com.spotify.client", "Spotify"),
+        ("com.insomnia.app", "com.insomnia", "Insomnia"),
+        ("com.spotify.client", "com.spotify", "Spotify"),
+        ("com.spotify.installer", "com.spotify", "Spotify"),
+        ("com.pieces.os", "com.pieces", "Pieces"),
+        ("group.eu.livesport.shared-cache", "eu.livesport", "Livesport"),
         ("com.macpaw.CleanMyMac4.Menu.binarycookies", "com.macpaw.cleanmymac4", "CleanMyMac4"),
         ("group.com.linguee.DeepL", "com.linguee.deepl", "DeepL"),
         ("VKST52VQVP.com.webcatalog.translatium", "com.webcatalog.translatium", "Translatium"),

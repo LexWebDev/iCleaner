@@ -12,8 +12,10 @@ struct OrphanRules: Sendable {
         "app", "biz", "com", "company", "design", "dev", "info", "net", "org", "pro", "software", "studio", "tech",
         "tools", "trade", "xyz",
     ]
+    /// These say nothing about the app, so the company stands for it: `com.spotify.client` is Spotify.
     private static let genericNames: Set<String> = [
-        "app", "application", "browser", "client", "desktop", "helper", "installer", "mac", "macos", "main", "osx",
+        "app", "application", "browser", "chat", "client", "desktop", "helper", "installer", "launcher", "mac",
+        "macos", "main", "osx", "shared", "shared-cache", "widget", "widgets",
     ]
     private static let appleMark = "com.apple"
     private static let partCount = 3
@@ -35,16 +37,19 @@ struct OrphanRules: Sendable {
     }
 
     func trace(of key: ItemKey, fileName: String) -> OrphanTrace? {
-        let parts = key.identifier.split(separator: ".").map(String.init)
-        guard parts.count >= Self.partCount, Self.isDomain(parts[0]), !key.name.contains(Self.appleMark),
+        let parts = Self.parts(of: key)
+        guard Self.isIdentifier(key), !key.name.contains(Self.appleMark),
             !SharedComponents.contain(key.identifier), !isOwned(key)
         else { return nil }
 
         let isRelative = companies.contains("\(parts[0]).\(parts[1]).")
 
+        let isNamed = parts[2].count >= SearchLocations.minimumNameLength && !Self.genericNames.contains(parts[2])
+        let known = parts.prefix(isNamed ? Self.partCount : Self.partCount - 1)
+
         return OrphanTrace(
-            identifier: parts.prefix(Self.partCount).joined(separator: "."),
-            name: Self.displayName(parts, in: fileName), certainty: isRelative ? .possible : .certain)
+            identifier: known.joined(separator: "."), name: Self.displayName(known.last ?? "", in: fileName),
+            certainty: isRelative ? .possible : .certain)
     }
 
     /// Apps name folders loosely: `remove.bg` keeps its data in `remove.bg-desktop`.
@@ -66,16 +71,22 @@ struct OrphanRules: Sendable {
         }
     }
 
-    private static func isDomain(_ part: String) -> Bool {
-        part.count == 2 || domains.contains(part)
+    /// `com.company.app`, unlike `warp.log.old`.
+    static func isIdentifier(_ key: ItemKey) -> Bool {
+        let parts = parts(of: key)
+
+        return parts.count >= partCount && (parts[0].count == 2 || domains.contains(parts[0]))
+    }
+
+    private static func parts(of key: ItemKey) -> [String] {
+        key.identifier.split(separator: ".").map(String.init)
     }
 
     private static func plain(_ name: String) -> String {
         name.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
-    private static func displayName(_ parts: [String], in fileName: String) -> String {
-        let word = genericNames.contains(parts[2]) ? parts[1] : parts[2]
+    private static func displayName(_ word: String, in fileName: String) -> String {
         let original = fileName.range(of: word, options: [.caseInsensitive, .backwards]).map { fileName[$0] }
         let name = original.map(String.init) ?? word
 
