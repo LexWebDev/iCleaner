@@ -8,6 +8,7 @@ struct iCleanerApp: App {
     @State private var leftovers = LeftoversModel()
     @State private var diskAccess = DiskAccessModel()
     @State private var history = HistoryModel()
+    @State private var orphans = OrphansModel()
     @State private var removal: RemovalModel
     @State private var updates: UpdateModel
 
@@ -21,16 +22,16 @@ struct iCleanerApp: App {
         _updates = State(initialValue: .system(removal: removal))
     }
 
-    private func openHistory() {
+    private func open(_ page: OpenPage) {
         removal.dismiss()
-        appList.page = .history
+        appList.page = page
     }
 
     var body: some Scene {
         Window("iCleaner", id: "main") {
             MainWindow(
-                appList: appList, leftovers: leftovers, diskAccess: diskAccess, history: history, removal: removal,
-                updates: updates
+                appList: appList, leftovers: leftovers, diskAccess: diskAccess, history: history, orphans: orphans,
+                removal: removal, updates: updates
             )
             .environment(themeStore)
             .preferredColorScheme(.dark)
@@ -56,7 +57,10 @@ struct iCleanerApp: App {
                     .disabled(removal.isWorking)
             }
             CommandGroup(after: .toolbar) {
-                Button("История", action: openHistory)
+                Button("Остатки") { open(.orphans) }
+                    .disabled(removal.isWorking)
+
+                Button("История") { open(.history) }
                     .keyboardShortcut("y")
                     .disabled(removal.isWorking)
 

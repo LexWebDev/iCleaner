@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AppIcon: View {
     private static let cache: NSCache<NSString, NSImage> = {
@@ -23,7 +24,9 @@ struct AppIcon: View {
         let key = "\(bundleURL.path)@\(Int(side))" as NSString
         if let cachedIcon = cache.object(forKey: key) { return cachedIcon }
 
-        let original = NSWorkspace.shared.icon(forFile: bundleURL.path)
+        let original =
+            FileManager.default.fileExists(atPath: bundleURL.path)
+            ? NSWorkspace.shared.icon(forFile: bundleURL.path) : NSWorkspace.shared.icon(for: .applicationBundle)
         let icon = smallCopy(of: original, side: side)
         cache.setObject(icon, forKey: key)
 

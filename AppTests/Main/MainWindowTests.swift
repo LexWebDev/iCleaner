@@ -33,11 +33,12 @@ struct MainWindowTests {
         #expect(leftovers.app == Self.apps[1])
     }
 
-    @Test func resultOfAReturnClosesWithTheHistory() async throws {
+    @Test(arguments: [OpenPage.history, .orphans])
+    func resultClosesWithItsPage(page: OpenPage) async throws {
         let removal = Self.harmlessRemoval()
         let window = try await openWindow(removal: removal)
         defer { window.close() }
-        appList.page = .history
+        appList.page = page
         try await Task.sleep(for: .milliseconds(100))
         await removal.restore(TestHistory.entry([TestHistory.cache]), sizes: [:])?.value
         #expect(removal.state != .idle)
@@ -93,7 +94,8 @@ struct MainWindowTests {
     ) async throws -> NSWindow {
         let view = MainWindow(
             appList: appList, leftovers: leftovers, diskAccess: DiskAccessModel(probe: { true }),
-            history: history, removal: removal, updates: TestUpdates.available)
+            history: history, orphans: OrphansModel(search: { OrphanSearch(groups: []) }), removal: removal,
+            updates: TestUpdates.available)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1080, height: 700),
             styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)

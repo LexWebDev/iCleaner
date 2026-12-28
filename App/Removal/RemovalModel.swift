@@ -8,6 +8,7 @@ struct RemovalRequest {
     let leftovers: [Leftover]
     let parts: [AppPart]
     var nestedParts: [AppPart] = []
+    var orphans: [OrphanGroup] = []
     let sizes: [URL: Int64]
 
     var sharingApps: [String] {

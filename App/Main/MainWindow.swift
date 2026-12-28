@@ -6,6 +6,7 @@ struct MainWindow: View {
     let leftovers: LeftoversModel
     let diskAccess: DiskAccessModel
     let history: HistoryModel
+    let orphans: OrphansModel
     let removal: RemovalModel
     let updates: UpdateModel
 
@@ -48,6 +49,11 @@ struct MainWindow: View {
             RemovalSummaryView(removal: removal, theme: themeStore.current)
         } else if appList.page == .history {
             HistoryView(model: history, removal: removal, theme: themeStore.current) { appList.page = .apps }
+        } else if appList.page == .orphans {
+            OrphansView(
+                model: orphans, removal: removal, theme: themeStore.current,
+                explainsUnreadable: !diskAccess.needsWarning
+            ) { appList.page = .apps }
         } else if let app = leftovers.app {
             VStack(spacing: 0) {
                 LeftoversView(
@@ -87,9 +93,9 @@ struct MainWindow: View {
         leftovers.show(app, installed: appList.installed)
     }
 
-    /// The history keeps everything, so a result may close. Settings must not take away «Вернуть».
+    /// Settings must not take away «Вернуть».
     private func closeResult(leaving oldPage: OpenPage, for newPage: OpenPage) {
-        guard oldPage == .history || newPage == .history else { return }
+        guard oldPage.closesResult || newPage.closesResult else { return }
 
         removal.dismiss()
     }
@@ -108,6 +114,9 @@ struct MainWindow: View {
         }
         if appList.page == .history, !removal.isWorking {
             history.load()
+        }
+        if appList.page == .orphans, !removal.isWorking {
+            orphans.load()
         }
     }
 }

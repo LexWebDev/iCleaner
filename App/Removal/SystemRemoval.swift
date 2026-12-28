@@ -5,6 +5,10 @@ extension RemovalModel {
         RemovalModel(
             runningApps: SystemRunningApps(),
             perform: { request in
+                guard request.orphans.isEmpty else {
+                    return await OrphanRemover.system.remove(
+                        request.orphans, installed: AppCatalog.system().load())
+                }
                 let remover = AppRemover.system(for: request.app, webApps: appList.installed.chromeWebApps)
 
                 switch request.mode {

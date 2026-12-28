@@ -74,6 +74,40 @@ struct WindowSnapshots {
             named: "history-\(themeID.rawValue)", theme: themeID)
     }
 
+    @Test(arguments: ThemeID.allCases)
+    func orphans(themeID: ThemeID) async throws {
+        let (appList, leftovers) = try await figmaPage()
+        let orphans = OrphansModel(
+            search: { OrphanSearch(groups: [TestOrphans.trae, TestOrphans.atlas, TestOrphans.spotify]) },
+            measure: fixedSizes(TestOrphans.sizes))
+        await orphans.load().value
+        orphans.toggle(TestOrphans.trae)
+        appList.page = .orphans
+
+        let removal = Self.harmlessRemoval()
+        try await render(
+            window(appList, leftovers, removal, orphans: orphans), named: "orphans-\(themeID.rawValue)",
+            theme: themeID)
+    }
+
+    @Test func removedOrphans() async throws {
+        let (appList, leftovers) = try await figmaPage()
+        let orphans = OrphansModel(
+            search: { OrphanSearch(groups: [TestOrphans.trae, TestOrphans.spotify]) },
+            measure: fixedSizes(TestOrphans.sizes))
+        await orphans.load().value
+        orphans.toggle(TestOrphans.trae)
+        orphans.toggle(TestOrphans.spotify)
+        let removal = RemovalModel(
+            runningApps: PretendedRunningApps(isOpen: false),
+            perform: { request in
+                RemovalReport(moved: request.parts.map { MovedItem(original: $0.url, trashed: $0.url) })
+            }, restore: { _ in [:] }, reload: {})
+        await removal.start(try #require(orphans.request()))?.value
+
+        try await render(window(appList, leftovers, removal, orphans: orphans), named: "orphans-removed")
+    }
+
     @Test func partlyReturned() async throws {
         let (appList, leftovers) = try await figmaPage()
         let removal = Self.harmlessRemoval()
@@ -96,7 +130,8 @@ struct WindowSnapshots {
     @Test func diskAccess() async throws {
         let window = MainWindow(
             appList: AppListModel(), leftovers: LeftoversModel(), diskAccess: DiskAccessModel(probe: { false }),
-            history: HistoryModel(readEntries: { [] }), removal: Self.harmlessRemoval(), updates: TestUpdates.quiet)
+            history: HistoryModel(readEntries: { [] }), orphans: OrphansModel(search: { OrphanSearch(groups: []) }),
+            removal: Self.harmlessRemoval(), updates: TestUpdates.quiet)
 
         try await render(window, named: "disk-access")
     }
@@ -130,11 +165,12 @@ struct WindowSnapshots {
 
     private func window(
         _ appList: AppListModel, _ leftovers: LeftoversModel, _ removal: RemovalModel,
-        updates: UpdateModel = TestUpdates.quiet, history: [HistoryEntry] = []
+        updates: UpdateModel = TestUpdates.quiet, history: [HistoryEntry] = [], orphans: OrphansModel? = nil
     ) -> MainWindow {
         MainWindow(
             appList: appList, leftovers: leftovers, diskAccess: DiskAccessModel(probe: { true }),
-            history: HistoryModel(readEntries: { history }), removal: removal, updates: updates)
+            history: HistoryModel(readEntries: { history }),
+            orphans: orphans ?? OrphansModel(search: { OrphanSearch(groups: []) }), removal: removal, updates: updates)
     }
 
     private static func harmlessRemoval(isAppOpen: Bool = false) -> RemovalModel {

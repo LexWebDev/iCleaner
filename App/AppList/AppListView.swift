@@ -28,13 +28,13 @@ struct AppListView: View {
 
     private var footer: some View {
         HStack {
-            Text("\(model.installed.listed.count) приложений")
-                .opacity(model.installed.listed.isEmpty ? 0 : 1)
+            pageButton("Остатки", page: .orphans)
 
             Spacer()
 
             pageButton("История", page: .history)
-                .padding(.trailing, 8)
+
+            Spacer()
 
             pageButton("Настройки", page: .settings)
         }
@@ -51,7 +51,18 @@ struct AppListView: View {
             .textFieldStyle(.plain)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
+            .padding(.trailing, 26)
+            .overlay(alignment: .trailing) { count.padding(.trailing, 12) }
             .background(.white.opacity(0.07), in: .rect(cornerRadius: 10))
+    }
+
+    private var count: some View {
+        Text(model.installed.listed.count, format: .number)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .opacity(model.installed.listed.isEmpty ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityLabel("\(model.installed.listed.count) приложений")
     }
 
     private var appList: some View {

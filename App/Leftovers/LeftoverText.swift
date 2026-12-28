@@ -40,6 +40,7 @@ enum LeftoverText {
         case .sameVendor: "Тот же разработчик, другой продукт"
         case .chromeWebApp: "Веб-приложение Chrome"
         case .updaterFolder: "Скачанные обновления приложения"
+        case .engineFolder: "Похоже на папку данных приложения"
         }
     }
 
